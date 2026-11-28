@@ -1,0 +1,151 @@
+package com.campusride.trip.application;
+
+import com.campusride.trip.application.usecase.CreateLocationUseCase;
+import com.campusride.trip.application.usecase.PublishTripUseCase;
+import com.campusride.trip.application.usecase.UpdateTripUseCase;
+import com.campusride.trip.domain.enums.TripStatus;
+import com.campusride.trip.domain.exception.BusinessConflictException;
+import com.campusride.trip.domain.exception.ForbiddenOperationException;
+import com.campusride.trip.domain.exception.ResourceNotFoundException;
+import com.campusride.trip.domain.model.Location;
+import com.campusride.trip.domain.model.Trip;
+import com.campusride.trip.domain.port.DriverDirectory;
+import com.campusride.trip.domain.port.LocationRepository;
+import com.campusride.trip.domain.port.TripEventPublisher;
+import com.campusride.trip.domain.port.TripRepository;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Optional;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+
+@ExtendWith(MockitoExtension.class)
+class TripUseCasesTest {
+
+    @Mock
+    private TripRepository tripRepository;
+    @Mock
+    private LocationRepository locationRepository;
+    @Mock
+    private DriverDirectory driverDirectory;
+    @Mock
+    private TripEventPublisher eventPublisher;
+
+    private CreateLocationUseCase createLocationUseCase;
+    private PublishTripUseCase publishTripUseCase;
+    private UpdateTripUseCase updateTripUseCase;
+
+    private final Location dep = Location.builder().id("loc-1").campus("ESPRIT").ville("Ariana").adresse("Ghazela").build();
+    private final Location arr = Location.builder().id("loc-2").campus("INSAT").ville("Tunis").adresse("Centre Urbain").build();
+
+    @BeforeEach
+    void setUp() {
+        createLocationUseCase = new CreateLocationUseCase(locationRepository);
+        publishTripUseCase = new PublishTripUseCase(tripRepository, locationRepository, driverDirectory);
+        updateTripUseCase = new UpdateTripUseCase(tripRepository, locationRepository, eventPublisher);
+    }
+
+    @Test
+    void publishTripSucceedsForVerifiedDriver() {
+        when(driverDirectory.isVerifiedDriver("driver-1")).thenReturn(true);
+        when(locationRepository.findById("loc-1")).thenReturn(Optional.of(dep));
+        when(locationRepository.findById("loc-2")).thenReturn(Optional.of(arr));
+        when(tripRepository.save(any())).thenAnswer(inv -> {
+            Trip t = inv.getArgument(0);
+            t.setId("t-100");
+            return t;
+        });
+
+        Trip created = publishTripUseCase.execute(
+                "driver-1", "loc-1", "loc-2",
+                Instant.parse("2026-12-10T08:00:00Z"), 3, new BigDecimal("5.00"));
+
+        assertEquals("t-100", created.getId());
+        assertEquals(TripStatus.PUBLISHED, created.getStatus());
+        assertEquals(3, created.getPlaces());
+    }
+
+    @Test
+    void publishTripRejectsUnverifiedDriver() {
+        when(driverDirectory.isVerifiedDriver("driver-1")).thenReturn(false);
+
+        assertThrows(ForbiddenOperationException.class, () ->
+                publishTripUseCase.execute("driver-1", "loc-1", "loc-2",
+                        Instant.parse("2026-12-10T08:00:00Z"), 3, new BigDecimal("5.00")));
+        verifyNoInteractions(tripRepository);
+    }
+
+    @Test
+    void publishTripRejectsUnknownLocation() {
+        when(driverDirectory.isVerifiedDriver("driver-1")).thenReturn(true);
+        when(locationRepository.findById("loc-1")).thenReturn(Optional.empty());
+
+        assertThrows(ResourceNotFoundException.class, () ->
+                publishTripUseCase.execute("driver-1", "loc-1", "loc-2",
+                        Instant.parse("2026-12-10T08:00:00Z"), 3, new BigDecimal("5.00")));
+    }
+
+    @Test
+    void updateTripRejectsOtherUser() {
+        Trip existing = Trip.builder().id("t-1").driverId("driver-1").status(TripStatus.PUBLISHED)
+                .departure(dep).arrival(arr).places(2).prix(BigDecimal.TEN).date(Instant.now()).build();
+        when(tripRepository.findById("t-1")).thenReturn(Optional.of(existing));
+
+        assertThrows(ForbiddenOperationException.class, () ->
+                updateTripUseCase.execute("t-1", "other-user", false, null, 1, null, null, null, null));
+    }
+
+    @Test
+    void cancelTripPublishesTripCancelledEvent() {
+        Trip existing = Trip.builder().id("t-1").driverId("driver-1").status(TripStatus.PUBLISHED)
+                .departure(dep).arrival(arr).places(2).prix(BigDecimal.TEN).date(Instant.now()).build();
+        when(tripRepository.findById("t-1")).thenReturn(Optional.of(existing));
+        when(tripRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Trip updated = updateTripUseCase.execute("t-1", "driver-1", false, null, null, null, null, null, TripStatus.CANCELLED);
+
+        assertEquals(TripStatus.CANCELLED, updated.getStatus());
+        verify(eventPublisher).publishTripCancelled("t-1", "driver-1");
+    }
+
+    @Test
+    void updatingAlreadyCompletedTripThrowsConflict() {
+        Trip existing = Trip.builder().id("t-1").driverId("driver-1").status(TripStatus.COMPLETED)
+                .departure(dep).arrival(arr).places(2).prix(BigDecimal.TEN).date(Instant.now()).build();
+        when(tripRepository.findById("t-1")).thenReturn(Optional.of(existing));
+
+        assertThrows(BusinessConflictException.class, () ->
+                updateTripUseCase.execute("t-1", "driver-1", false, null, 1, null, null, null, null));
+    }
+
+    @Test
+    void createLocationReturnsExistingWithoutDuplicate() {
+        when(locationRepository.findByCampusIgnoreCaseAndVilleIgnoreCaseAndAdresseIgnoreCase("ESPRIT", "Ariana", "Ghazela"))
+                .thenReturn(Optional.of(dep));
+
+        Location result = createLocationUseCase.execute("  ESPRIT ", " Ariana ", " Ghazela ");
+
+        assertEquals("loc-1", result.getId());
+        verify(locationRepository, never()).save(any());
+    }
+
+    @Test
+    void createLocationSavesWhenNotFound() {
+        when(locationRepository.findByCampusIgnoreCaseAndVilleIgnoreCaseAndAdresseIgnoreCase("INSAT", "Tunis", "Centre Urbain"))
+                .thenReturn(Optional.empty());
+        when(locationRepository.save(any())).thenReturn(arr);
+
+        Location result = createLocationUseCase.execute("INSAT", "Tunis", "Centre Urbain");
+
+        assertEquals("loc-2", result.getId());
+        verify(locationRepository).save(any());
+    }
+}
