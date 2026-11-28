@@ -1,6 +1,10 @@
 package com.campusride.userauth.application.service;
+
+import com.campusride.userauth.application.port.in.CreateUserCommand;
+import com.campusride.userauth.application.port.in.UpdateProfileCommand;
 import com.campusride.userauth.application.port.out.EventPublisherPort;
 import com.campusride.userauth.application.port.out.UserRepositoryPort;
+import com.campusride.userauth.domain.exception.EmailAlreadyUsedException;
 import com.campusride.userauth.domain.exception.UserNotFoundException;
 import com.campusride.userauth.domain.model.Profile;
 import com.campusride.userauth.domain.model.Role;
@@ -14,6 +18,7 @@ import java.util.List;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
@@ -40,6 +45,40 @@ class UserServiceTest {
     private User userWithStatus(UserStatus status) {
         Profile profile = new Profile("p1", "Nour", "Nasfi", null, "ESPRIT", null, null);
         return new User("u1", "kc-1", "nour@esprit.tn", Role.USER, status, Instant.now(), profile);
+    }
+
+    // ---------- création ----------
+
+    @Test
+    void create_newUser_savesAnActiveUserAndPublishesUserRegistered() {
+        CreateUserCommand command = new CreateUserCommand("kc-9", "nour@esprit.tn", "Nour",
+                "Nasfi", "22111222", "ESPRIT", null, "bio");
+
+        User created = service.create(command);
+
+        assertNotNull(created.getId());
+        assertNotNull(created.getCreatedAt());
+        assertEquals("kc-9", created.getKeycloakId());
+        assertEquals("nour@esprit.tn", created.getEmail());
+        assertEquals(Role.USER, created.getRole());
+        assertEquals(UserStatus.ACTIVE, created.getStatus());
+        assertEquals("Nour", created.getProfile().getFirstName());
+        assertEquals("Nasfi", created.getProfile().getLastName());
+        assertEquals("ESPRIT", created.getProfile().getUniversity());
+        verify(users).save(created);
+        verify(events).publishUserRegistered(created);
+    }
+
+    @Test
+    void create_duplicateEmail_throwsAndSavesNothing() {
+        when(users.existsByEmail("nour@esprit.tn")).thenReturn(true);
+        CreateUserCommand command = new CreateUserCommand("kc-9", "nour@esprit.tn", "Nour",
+                "Nasfi", null, "ESPRIT", null, null);
+
+        assertThrows(EmailAlreadyUsedException.class, () -> service.create(command));
+
+        verify(users, never()).save(any(User.class));
+        verify(events, never()).publishUserRegistered(any(User.class));
     }
 
     // ---------- lecture ----------
@@ -79,6 +118,36 @@ class UserServiceTest {
         when(users.count()).thenReturn(7L);
 
         assertEquals(7L, service.count());
+    }
+
+    // ---------- mise à jour du profil ----------
+
+    @Test
+    void updateProfile_changesTheProfileAndSaves() {
+        User user = userWithStatus(UserStatus.ACTIVE);
+        when(users.findById("u1")).thenReturn(Optional.of(user));
+        UpdateProfileCommand command = new UpdateProfileCommand("Imen", "Hammami", "22333444",
+                "ENIT", "http://photo", "nouvelle bio");
+
+        User updated = service.updateProfile("u1", command);
+
+        assertEquals("Imen", updated.getProfile().getFirstName());
+        assertEquals("Hammami", updated.getProfile().getLastName());
+        assertEquals("22333444", updated.getProfile().getPhone());
+        assertEquals("ENIT", updated.getProfile().getUniversity());
+        assertEquals("http://photo", updated.getProfile().getPhotoUrl());
+        assertEquals("nouvelle bio", updated.getProfile().getBio());
+        verify(users).save(user);
+    }
+
+    @Test
+    void updateProfile_unknownUser_throwsUserNotFound() {
+        when(users.findById("zzz")).thenReturn(Optional.empty());
+        UpdateProfileCommand command = new UpdateProfileCommand("A", "B", null, "C", null, null);
+
+        assertThrows(UserNotFoundException.class, () -> service.updateProfile("zzz", command));
+
+        verify(users, never()).save(any(User.class));
     }
 
     // ---------- changement de statut ----------
