@@ -50,12 +50,13 @@ class TripUseCasesTest {
     void setUp() {
         createLocationUseCase = new CreateLocationUseCase(locationRepository);
         publishTripUseCase = new PublishTripUseCase(tripRepository, locationRepository, driverDirectory);
-        updateTripUseCase = new UpdateTripUseCase(tripRepository, locationRepository, eventPublisher);
+        updateTripUseCase = new UpdateTripUseCase(tripRepository, locationRepository, eventPublisher, driverDirectory);
     }
 
     @Test
     void publishTripSucceedsForVerifiedDriver() {
-        when(driverDirectory.isVerifiedDriver("driver-1")).thenReturn(true);
+        // resolveVerifiedDriverId retourne l'id interne quand le conducteur est vérifié
+        when(driverDirectory.resolveVerifiedDriverId("driver-1")).thenReturn("user-db-id");
         when(locationRepository.findById("loc-1")).thenReturn(Optional.of(dep));
         when(locationRepository.findById("loc-2")).thenReturn(Optional.of(arr));
         when(tripRepository.save(any())).thenAnswer(inv -> {
@@ -71,11 +72,14 @@ class TripUseCasesTest {
         assertEquals("t-100", created.getId());
         assertEquals(TripStatus.PUBLISHED, created.getStatus());
         assertEquals(3, created.getPlaces());
+        // driverId stocké = id interne (pas le keycloakId)
+        assertEquals("user-db-id", created.getDriverId());
     }
 
     @Test
     void publishTripRejectsUnverifiedDriver() {
-        when(driverDirectory.isVerifiedDriver("driver-1")).thenReturn(false);
+        // resolveVerifiedDriverId retourne null quand le conducteur n'a pas de véhicule
+        when(driverDirectory.resolveVerifiedDriverId("driver-1")).thenReturn(null);
 
         assertThrows(ForbiddenOperationException.class, () ->
                 publishTripUseCase.execute("driver-1", "loc-1", "loc-2",
@@ -85,7 +89,7 @@ class TripUseCasesTest {
 
     @Test
     void publishTripRejectsUnknownLocation() {
-        when(driverDirectory.isVerifiedDriver("driver-1")).thenReturn(true);
+        when(driverDirectory.resolveVerifiedDriverId("driver-1")).thenReturn("user-db-id");
         when(locationRepository.findById("loc-1")).thenReturn(Optional.empty());
 
         assertThrows(ResourceNotFoundException.class, () ->
@@ -98,6 +102,7 @@ class TripUseCasesTest {
         Trip existing = Trip.builder().id("t-1").driverId("driver-1").status(TripStatus.PUBLISHED)
                 .departure(dep).arrival(arr).places(2).prix(BigDecimal.TEN).date(Instant.now()).build();
         when(tripRepository.findById("t-1")).thenReturn(Optional.of(existing));
+        when(driverDirectory.resolveUserId("other-user")).thenReturn("other-db-id");
 
         assertThrows(ForbiddenOperationException.class, () ->
                 updateTripUseCase.execute("t-1", "other-user", false, null, 1, null, null, null, null));
@@ -105,15 +110,16 @@ class TripUseCasesTest {
 
     @Test
     void cancelTripPublishesTripCancelledEvent() {
-        Trip existing = Trip.builder().id("t-1").driverId("driver-1").status(TripStatus.PUBLISHED)
+        Trip existing = Trip.builder().id("t-1").driverId("user-db-id").status(TripStatus.PUBLISHED)
                 .departure(dep).arrival(arr).places(2).prix(BigDecimal.TEN).date(Instant.now()).build();
         when(tripRepository.findById("t-1")).thenReturn(Optional.of(existing));
+        when(driverDirectory.resolveUserId("driver-1")).thenReturn("user-db-id");
         when(tripRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         Trip updated = updateTripUseCase.execute("t-1", "driver-1", false, null, null, null, null, null, TripStatus.CANCELLED);
 
         assertEquals(TripStatus.CANCELLED, updated.getStatus());
-        verify(eventPublisher).publishTripCancelled("t-1", "driver-1");
+        verify(eventPublisher).publishTripCancelled("t-1", "user-db-id");
     }
 
     @Test
@@ -121,6 +127,7 @@ class TripUseCasesTest {
         Trip existing = Trip.builder().id("t-1").driverId("driver-1").status(TripStatus.COMPLETED)
                 .departure(dep).arrival(arr).places(2).prix(BigDecimal.TEN).date(Instant.now()).build();
         when(tripRepository.findById("t-1")).thenReturn(Optional.of(existing));
+        when(driverDirectory.resolveUserId("driver-1")).thenReturn("driver-1");
 
         assertThrows(BusinessConflictException.class, () ->
                 updateTripUseCase.execute("t-1", "driver-1", false, null, 1, null, null, null, null));

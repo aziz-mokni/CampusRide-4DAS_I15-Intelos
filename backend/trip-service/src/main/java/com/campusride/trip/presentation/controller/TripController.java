@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -26,6 +27,12 @@ import java.util.List;
 @Tag(name = "Trips")
 @RequiredArgsConstructor
 public class TripController {
+
+    /** Identifiant utilise uniquement quand security.enabled=false (dev sans Keycloak). */
+    private static final String DEV_DRIVER_ID = "dev-driver-001";
+
+    @Value("${security.enabled:true}")
+    private boolean securityEnabled;
 
     private final CreateLocationUseCase createLocation;
     private final ListLocationsUseCase listLocations;
@@ -55,7 +62,7 @@ public class TripController {
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreateTripRequest request) {
         Trip created = publishTrip.execute(
-                jwt.getSubject(),
+                resolveDriverId(jwt),
                 request.departureId(),
                 request.arrivalId(),
                 request.date(),
@@ -102,7 +109,7 @@ public class TripController {
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
         Trip updated = updateTrip.execute(
                 id,
-                jwt.getSubject(),
+                resolveDriverId(jwt),
                 isAdmin,
                 request.date(),
                 request.places(),
@@ -112,5 +119,13 @@ public class TripController {
                 request.status()
         );
         return TripResponse.from(updated);
+    }
+
+    private String resolveDriverId(Jwt jwt) {
+        if (jwt != null) {
+            return jwt.getSubject();
+        }
+        // N'autorise DEV_DRIVER_ID que si security.enabled=false ; sinon null -> 403
+        return securityEnabled ? null : DEV_DRIVER_ID;
     }
 }

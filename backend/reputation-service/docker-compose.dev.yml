@@ -1,0 +1,25 @@
+services:
+  mongo:
+    image: mongo:7
+    container_name: reputation-mongo
+    ports:
+      - "27018:27017"   # 27018 on the host so it doesn't clash with another local Mongo (Compass: mongodb://localhost:27018)
+    volumes:
+      - reputation-data:/data/db
+
+  reputation:
+    build: .
+    container_name: reputation-service
+    ports:
+      - "8084:8084"
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/reputation
+      EUREKA_ENABLED: ${EUREKA_ENABLED:-false}
+      EUREKA_URL: http://host.docker.internal:8761/eureka/
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      - mongo
+
+volumes:
+  reputation-data:
