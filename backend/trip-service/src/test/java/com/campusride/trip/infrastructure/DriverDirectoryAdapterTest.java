@@ -2,6 +2,7 @@ package com.campusride.trip.infrastructure;
 
 import com.campusride.trip.domain.exception.DriverVerificationException;
 import com.campusride.trip.infrastructure.client.DriverDirectoryAdapter;
+import com.campusride.trip.infrastructure.client.UserSummaryResponse;
 import com.campusride.trip.infrastructure.client.UsersClient;
 import com.campusride.trip.infrastructure.client.VehicleResponse;
 import feign.FeignException;
@@ -48,54 +49,80 @@ class DriverDirectoryAdapterTest {
     }
 
     @Test
-    void returnsTrueWhenDriverHasAtLeastOneVehicle() {
+    void returnsInternalIdWhenDriverHasAtLeastOneVehicle() {
         when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
-        when(usersClient.getUserVehicles("driver-1"))
+        // getCurrentUser() retourne l'id interne "user-db-id" (différent du keycloakId "driver-1")
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1"));
+        when(usersClient.getUserVehicles("user-db-id"))
                 .thenReturn(List.of(new VehicleResponse("v-1", "Renault", "Clio", "Noir", "123TU4567", 4)));
 
         DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, false);
 
-        assertTrue(adapter.isVerifiedDriver("driver-1"));
+        // resolveVerifiedDriverId retourne l'id interne → sera stocké comme driverId dans trips
+        assertEquals("user-db-id", adapter.resolveVerifiedDriverId("driver-1"));
     }
 
     @Test
-    void returnsFalseWhenDriverHasNoVehicle() {
+    void returnsNullWhenDriverHasNoVehicle() {
         when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
-        when(usersClient.getUserVehicles("driver-1")).thenReturn(List.of());
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1"));
+        when(usersClient.getUserVehicles("user-db-id")).thenReturn(List.of());
 
         DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, false);
 
-        assertFalse(adapter.isVerifiedDriver("driver-1"));
+        // null = conducteur non éligible (aucun véhicule)
+        assertNull(adapter.resolveVerifiedDriverId("driver-1"));
     }
 
     @Test
-    void returnsFalseOn404WithoutRetrying() {
+    void returnsNullOn404WithoutRetrying() {
         when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
-        Request req = Request.create(Request.HttpMethod.GET, "/api/v1/users/u1/vehicles", Map.of(), null, StandardCharsets.UTF_8, new RequestTemplate());
-        when(usersClient.getUserVehicles("u1")).thenThrow(new FeignException.NotFound("Not Found", req, null, null));
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1"));
+        Request req = Request.create(Request.HttpMethod.GET, "/api/v1/users/user-db-id/vehicles",
+                Map.of(), null, StandardCharsets.UTF_8, new RequestTemplate());
+        when(usersClient.getUserVehicles("user-db-id"))
+                .thenThrow(new FeignException.NotFound("Not Found", req, null, null));
 
         DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, false);
 
-        assertFalse(adapter.isVerifiedDriver("u1"));
-        verify(usersClient, times(1)).getUserVehicles("u1");
+        // null = conducteur non éligible (404)
+        assertNull(adapter.resolveVerifiedDriverId("driver-1"));
+        // Pas de retry sur 404 : getUserVehicles appelé 1 seule fois
+        verify(usersClient, times(1)).getUserVehicles("user-db-id");
     }
 
     @Test
     void throwsDriverVerificationExceptionWhenUsersServiceIsDown() {
         when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
-        when(usersClient.getUserVehicles("driver-1")).thenThrow(new RuntimeException("Connection refused"));
+        // Le service est totalement down : getCurrentUser() échoue en premier
+        when(usersClient.getCurrentUser()).thenThrow(new RuntimeException("Connection refused"));
 
         DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, false);
 
-        assertThrows(DriverVerificationException.class, () -> adapter.isVerifiedDriver("driver-1"));
-        verify(usersClient, times(2)).getUserVehicles("driver-1");
+        assertThrows(DriverVerificationException.class,
+                () -> adapter.resolveVerifiedDriverId("driver-1"));
+        // getUserVehicles ne doit jamais être appelé si getCurrentUser() plante
+        verify(usersClient, never()).getUserVehicles(any());
     }
 
     @Test
-    void mockModeSkipsRemoteCall() {
+    void mockModeReturnsKeycloakIdWithoutRemoteCall() {
         DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, true);
 
-        assertTrue(adapter.isVerifiedDriver("driver-1"));
+        // En mode mock on retourne le keycloakId lui-même (dev local sans user-auth-service)
+        assertEquals("driver-1", adapter.resolveVerifiedDriverId("driver-1"));
+        assertEquals("driver-1", adapter.resolveUserId("driver-1"));
         verifyNoInteractions(usersClient, circuitBreakerFactory);
+    }
+
+    @Test
+    void resolveUserIdReturnsInternalIdWithoutCheckingVehicles() {
+        when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1"));
+
+        DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, false);
+
+        assertEquals("user-db-id", adapter.resolveUserId("driver-1"));
+        verify(usersClient, never()).getUserVehicles(any());
     }
 }
