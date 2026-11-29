@@ -5,6 +5,7 @@ import org.springframework.amqp.core.BindingBuilder;
 import org.springframework.amqp.core.Queue;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.support.converter.JacksonJsonMessageConverter;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -35,9 +36,6 @@ public class RabbitConfig {
     public Queue seatsRejectedQueue() { return new Queue(SEATS_REJECTED_QUEUE, true); }
 
     @Bean
-    public Queue fakeTripsQueue() { return new Queue(FAKE_TRIPS_QUEUE, true); }
-
-    @Bean
     public Binding seatsReservedBinding() {
         return BindingBuilder.bind(seatsReservedQueue()).to(eventsExchange()).with("seats.reserved");
     }
@@ -47,7 +45,13 @@ public class RabbitConfig {
         return BindingBuilder.bind(seatsRejectedQueue()).to(eventsExchange()).with("seats.rejected");
     }
 
+    // ---- Faux service Trajets : actif seulement si fake.trips.enabled=true (défaut) ----
     @Bean
+    @ConditionalOnProperty(name = "fake.trips.enabled", havingValue = "true", matchIfMissing = true)
+    public Queue fakeTripsQueue() { return new Queue(FAKE_TRIPS_QUEUE, true); }
+
+    @Bean
+    @ConditionalOnProperty(name = "fake.trips.enabled", havingValue = "true", matchIfMissing = true)
     public Binding fakeTripsBinding() {
         return BindingBuilder.bind(fakeTripsQueue()).to(eventsExchange()).with("booking.created");
     }
