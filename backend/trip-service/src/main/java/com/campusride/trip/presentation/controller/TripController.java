@@ -27,6 +27,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class TripController {
 
+    /** Identifiant utilise quand la securite est desactivee (SECURITY_ENABLED=false) et qu'il n'y a pas de JWT. */
+    private static final String DEV_DRIVER_ID = "dev-driver-001";
+
     private final CreateLocationUseCase createLocation;
     private final ListLocationsUseCase listLocations;
     private final PublishTripUseCase publishTrip;
@@ -54,8 +57,9 @@ public class TripController {
     public ResponseEntity<TripResponse> publish(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreateTripRequest request) {
+        String driverId = (jwt != null) ? jwt.getSubject() : DEV_DRIVER_ID;
         Trip created = publishTrip.execute(
-                jwt.getSubject(),
+                driverId,
                 request.departureId(),
                 request.arrivalId(),
                 request.date(),
@@ -100,9 +104,10 @@ public class TripController {
             @Valid @RequestBody UpdateTripRequest request) {
         boolean isAdmin = authentication != null && authentication.getAuthorities().stream()
                 .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()));
+        String driverId = (jwt != null) ? jwt.getSubject() : DEV_DRIVER_ID;
         Trip updated = updateTrip.execute(
                 id,
-                jwt.getSubject(),
+                driverId,
                 isAdmin,
                 request.date(),
                 request.places(),
