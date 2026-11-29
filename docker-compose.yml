@@ -1,0 +1,270 @@
+# CampusRide - docker-compose commun (à la racine du dépôt) : toute la plateforme en une commande
+# Lancer :   docker compose up -d --build
+# Arrêter :  docker compose down            (ajouter -v pour effacer aussi les données)
+#
+# Entrée unique : la Gateway http://localhost:8080 (JWT Keycloak obligatoire)
+# Eureka http://localhost:8761 · Keycloak http://localhost:8180 (admin/admin)
+# RabbitMQ http://localhost:15672 (guest/guest) · Mailpit http://localhost:8025 · pgAdmin http://localhost:5050
+#
+# Les bases, RabbitMQ et Keycloak utilisent des images toutes prêtes ; chaque microservice est
+# construit à partir de son propre Dockerfile. Les ports des bases sont publiés pour pgAdmin / Compass
+# et ne gênent pas une installation locale (5432 / 27017 restent libres).
+
+# ─────────────── Configuration partagée par les microservices ───────────────
+x-service: &service
+  restart: on-failure     # relance si une dépendance n'était pas encore prête au démarrage
+
+x-eureka: &eureka
+  EUREKA_ENABLED: "true"
+  EUREKA_URL: http://discovery-server:8761/eureka
+
+x-rabbit: &rabbit
+  RABBITMQ_HOST: rabbitmq
+  RABBITMQ_PORT: 5672
+
+x-keycloak: &keycloak
+  # jwk-set-uri (et non issuer-uri) : les jetons portent l'issuer localhost:8180 alors qu'ici Keycloak s'appelle keycloak:8080
+  KEYCLOAK_JWK_URI: http://keycloak:8080/realms/covoiturage/protocol/openid-connect/certs
+
+x-postgres-health: &postgres-health
+  test: ["CMD-SHELL", "pg_isready -U postgres"]
+  interval: 5s
+  timeout: 5s
+  retries: 10
+
+services:
+
+  # ─────────────── Infrastructure commune ───────────────
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: campusride-rabbitmq
+    ports:
+      - "5672:5672"     # AMQP
+      - "15672:15672"   # interface web (guest / guest)
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.0
+    container_name: campusride-keycloak
+    command: start-dev --import-realm
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+    ports:
+      - "8180:8080"
+    volumes:
+      # Export du realm "covoiturage" (clients + rôles, sans utilisateurs)
+      - ./keycloak:/opt/keycloak/data/import
+
+  discovery-server:
+    <<: *service
+    build: ./backend/discovery-server
+    container_name: campusride-discovery
+    ports:
+      - "8761:8761"
+
+  api-gateway:
+    <<: *service
+    build: ./backend/api-gateway
+    container_name: campusride-gateway
+    ports:
+      - "8080:8080"
+    environment:
+      <<: *keycloak
+      EUREKA_URL: http://discovery-server:8761/eureka
+      GATEWAY_SECURITY_ENABLED: "true"
+    depends_on: [discovery-server, keycloak]
+
+  # ─────────────── Utilisateurs et Auth (NourEl Houda) ───────────────
+
+  postgres-users:
+    image: postgres:16
+    container_name: campusride-postgres-users
+    environment:
+      POSTGRES_DB: campusride_users
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - users_data:/var/lib/postgresql/data
+    healthcheck: *postgres-health
+
+  user-auth-service:
+    <<: *service
+    build: ./backend/user-auth-service
+    container_name: campusride-user-auth
+    ports:
+      - "8081:8081"
+    environment:
+      <<: [*eureka, *rabbit, *keycloak]
+      DB_HOST: postgres-users
+      DB_PORT: 5432
+      DB_NAME: campusride_users
+      DB_USERNAME: postgres
+      DB_PASSWORD: postgres
+    depends_on:
+      postgres-users: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+      keycloak: { condition: service_started }
+
+  # ─────────────── Trajets (Sahar) ───────────────
+
+  postgres-trips:
+    image: postgres:16
+    container_name: campusride-postgres-trips
+    environment:
+      POSTGRES_DB: trip_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - trips_data:/var/lib/postgresql/data
+    healthcheck: *postgres-health
+
+  trip-service:
+    <<: *service
+    build: ./backend/trip-service
+    container_name: campusride-trip
+    ports:
+      - "8082:8082"
+    environment:
+      <<: [*eureka, *rabbit, *keycloak]
+      DB_HOST: postgres-trips
+      DB_PORT: 5432
+      DB_NAME: trip_db
+      DB_PASSWORD: postgres
+      SECURITY_ENABLED: "true"
+      USERS_MOCK_ENABLED: "false"     # conducteur vérifié auprès de USERS (via Eureka)
+    depends_on:
+      postgres-trips: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+      user-auth-service: { condition: service_started }
+
+  # ─────────────── Réservations et Paiements (Tasnime) ───────────────
+
+  postgres-bookings:
+    image: postgres:16
+    container_name: campusride-postgres-bookings
+    environment:
+      POSTGRES_DB: booking_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - bookings_data:/var/lib/postgresql/data
+    healthcheck: *postgres-health
+
+  booking-service:
+    <<: *service
+    build: ./backend/booking-service
+    container_name: campusride-booking
+    ports:
+      - "8083:8083"
+    environment:
+      <<: [*eureka, *rabbit]
+      DB_HOST: postgres-bookings
+      DB_PORT: 5432
+      DB_NAME: booking_db
+      DB_PASSWORD: postgres
+      FAKE_TRIPS_ENABLED: "false"     # vrai trip-service
+      TRIPS_URL: http://trip-service:8082
+    depends_on:
+      postgres-bookings: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
+      discovery-server: { condition: service_started }
+      trip-service: { condition: service_started }
+
+  # ─────────────── Réputation et Modération (Aziz) ───────────────
+
+  mongo-reputation:
+    image: mongo:7
+    container_name: campusride-mongo-reputation
+    ports:
+      - "27018:27017"   # Compass : mongodb://localhost:27018
+    volumes:
+      - reputation_data:/data/db
+
+  reputation-service:
+    <<: *service
+    build: ./backend/reputation-service
+    container_name: campusride-reputation
+    ports:
+      - "8084:8084"
+    environment:
+      <<: *eureka
+      MONGODB_URI: mongodb://mongo-reputation:27017/reputation
+    depends_on: [mongo-reputation, discovery-server]
+
+  # ─────────────── Notifications et Messagerie (Imen) ───────────────
+
+  mongo-notifications:
+    image: mongo:7
+    container_name: campusride-mongo-notifications
+    ports:
+      - "27019:27017"   # Compass : mongodb://localhost:27019
+    volumes:
+      - notifications_data:/data/db
+
+  mailpit:
+    image: axllent/mailpit
+    container_name: campusride-mailpit
+    ports:
+      - "1025:1025"     # SMTP
+      - "8025:8025"     # boîte mail web
+
+  notification-service:
+    <<: *service
+    build: ./backend/notification-service
+    container_name: campusride-notification
+    ports:
+      - "8085:8085"
+    environment:
+      <<: [*eureka, *rabbit, *keycloak]
+      MONGODB_URI: mongodb://mongo-notifications:27017/notification_db
+      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/covoiturage/protocol/openid-connect/token
+      MAIL_ENABLED: "true"
+      MAIL_HOST: mailpit
+      MAIL_PORT: 1025
+    depends_on:
+      mongo-notifications: { condition: service_started }
+      rabbitmq: { condition: service_healthy }
+      mailpit: { condition: service_started }
+      discovery-server: { condition: service_started }
+
+  # ─────────────── Outils de dev ───────────────
+
+  # Interface web PostgreSQL : http://localhost:5050 (sans login). Mot de passe des bases : postgres
+  # Les bases sont joignables via les ports publiés sur le PC (host.docker.internal) : voir pgadmin/servers.json
+  pgadmin:
+    image: dpage/pgadmin4
+    container_name: campusride-pgadmin
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+    ports:
+      - "5050:80"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./pgadmin/servers.json:/pgadmin4/servers.json:ro
+      - pgadmin_data:/var/lib/pgadmin
+
+volumes:
+  users_data:
+  trips_data:
+  bookings_data:
+  reputation_data:
+  notifications_data:
+  pgadmin_data:

@@ -7,6 +7,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
@@ -55,8 +57,19 @@ public class DriverDirectoryAdapter implements DriverDirectory {
             return keycloakId;
         }
         CircuitBreaker circuitBreaker = circuitBreakerFactory.create("users");
+        // Le coupe-circuit execute l'appel sur un autre thread : on y recopie le SecurityContext
+        // pour que FeignConfig puisse transmettre le JWT (sinon USERS repond 401).
+        SecurityContext context = SecurityContextHolder.getContext();
+        Supplier<String> withContext = () -> {
+            SecurityContextHolder.setContext(context);
+            try {
+                return action.get();
+            } finally {
+                SecurityContextHolder.clearContext();
+            }
+        };
         return circuitBreaker.run(
-                action,
+                withContext,
                 throwable -> {
                     log.warn("Users service unavailable for driver {}: {}", keycloakId, throwable.toString());
                     throw new DriverVerificationException("Users service unavailable", throwable);

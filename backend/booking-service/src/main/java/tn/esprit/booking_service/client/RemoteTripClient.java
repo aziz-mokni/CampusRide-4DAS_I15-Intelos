@@ -3,7 +3,10 @@ package tn.esprit.booking_service.client;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import tn.esprit.booking_service.dto.TripInfo;
@@ -22,7 +25,19 @@ public class RemoteTripClient implements TripClient {
     private final RestClient restClient;
 
     public RemoteTripClient(@Value("${clients.trips.url:http://localhost:8082}") String baseUrl) {
-        this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+        this.restClient = RestClient.builder()
+                .baseUrl(baseUrl)
+                .requestInterceptor((request, body, execution) -> {
+                    // Propage le JWT de la requete entrante : trip-service exige un token quand SECURITY_ENABLED=true
+                    if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+                        String auth = attrs.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+                        if (auth != null) {
+                            request.getHeaders().set(HttpHeaders.AUTHORIZATION, auth);
+                        }
+                    }
+                    return execution.execute(request, body);
+                })
+                .build();
     }
 
     @Override
