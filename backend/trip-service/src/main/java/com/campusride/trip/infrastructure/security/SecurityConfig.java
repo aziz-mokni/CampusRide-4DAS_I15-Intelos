@@ -38,10 +38,8 @@ public class SecurityConfig {
             .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         if (!securityEnabled) {
-            // Mode dev/test : tous les endpoints sont publics
             http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         } else {
-            // Mode prod : JWT Keycloak obligatoire sauf endpoints publics
             http
                 .authorizeHttpRequests(auth -> auth
                     .requestMatchers("/actuator/health/**", "/actuator/info",

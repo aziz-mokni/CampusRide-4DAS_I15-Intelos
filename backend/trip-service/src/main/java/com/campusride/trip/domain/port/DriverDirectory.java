@@ -1,22 +1,13 @@
 package com.campusride.trip.domain.port;
 
 /**
- * Port de vérification du conducteur.
- *
- * resolveVerifiedDriverId(keycloakId) :
- *   - retourne l'id interne (UUID en base de user-auth-service) si le conducteur
- *     est actif et possède au moins un véhicule
- *   - retourne null si le conducteur n'est pas éligible (pas de véhicule, bloqué…)
- *   - lève DriverVerificationException si le service est indisponible
- *
- * resolveUserId(keycloakId) :
- *   - retourne l'id interne (UUID en base de user-auth-service) de l'utilisateur courant,
- *     sans exiger de véhicule (utile pour vérifier la propriété d'un trajet existant)
- *   - en mode mock, retourne le keycloakId tel quel
- *   - lève DriverVerificationException si le service est indisponible
+ * Traduit le keycloakId en id interne de user-auth-service (le keycloakId tel quel en mode mock).
+ * Lève DriverVerificationException si le service Utilisateurs est indisponible.
  */
 public interface DriverDirectory {
+    /** null si le conducteur n'est pas éligible (pas de véhicule, bloqué...). */
     String resolveVerifiedDriverId(String keycloakId);
 
+    /** Sans exiger de véhicule : sert à vérifier la propriété d'un trajet. */
     String resolveUserId(String keycloakId);
 }

@@ -30,8 +30,6 @@ public class PublishTripUseCase {
             throw new ForbiddenOperationException("Authenticated driver required");
         }
 
-        // Vérifie que le conducteur a un véhicule ET retourne son id interne (UUID en base).
-        // En mode mock, retourne le keycloakId lui-même (pas de user-auth-service).
         String driverId = drivers.resolveVerifiedDriverId(keycloakId);
         if (driverId == null) {
             throw new ForbiddenOperationException("Driver must be active and have a registered vehicle");

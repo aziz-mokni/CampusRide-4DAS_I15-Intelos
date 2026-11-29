@@ -1,6 +1,4 @@
-# ─────────────────────────────────────────────────────────────
-# Stage 1 – Build : compile + package (sans tests)
-# ─────────────────────────────────────────────────────────────
+# ---- Stage 1 : build (compile + package, sans tests) ----
 FROM maven:3.9-eclipse-temurin-17 AS build
 
 WORKDIR /app
@@ -9,18 +7,14 @@ WORKDIR /app
 COPY pom.xml .
 RUN mvn dependency:go-offline -q
 
-# Copie du code source et build
 COPY src ./src
 RUN mvn clean package -DskipTests -q
 
-# ─────────────────────────────────────────────────────────────
-# Stage 2 – Run : image JRE slim (légère, ~200 MB)
-# ─────────────────────────────────────────────────────────────
+# ---- Stage 2 : run (JRE seul) ----
 FROM eclipse-temurin:17-jre-jammy AS run
 
 WORKDIR /app
 
-# Copie uniquement le JAR produit par le stage build
 COPY --from=build /app/target/trip-service-0.0.1-SNAPSHOT.jar app.jar
 
 # ── Base de données PostgreSQL ──

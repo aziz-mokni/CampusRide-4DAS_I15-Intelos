@@ -11,11 +11,7 @@ import org.springframework.stereotype.Component;
 
 import java.util.Optional;
 
-/**
- * Appel synchrone a Utilisateurs protege par Resilience4j :
- * timeout + coupe-circuit (CircuitBreakerFactory) et nouvelle tentative limitee (2 essais).
- * 404 -> Optional.empty() (la notification passera a FAILED), service indisponible -> ContactLookupException.
- */
+/** Appel a Utilisateurs protege par un coupe-circuit Resilience4j, avec 2 essais. */
 @Slf4j
 @Component
 public class UserDirectoryAdapter implements UserDirectory {

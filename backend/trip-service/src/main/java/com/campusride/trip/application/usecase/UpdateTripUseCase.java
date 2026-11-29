@@ -37,8 +37,6 @@ public class UpdateTripUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Trip not found: " + tripId));
 
         if (!isAdmin) {
-            // En mode réel, résout l'id interne (UUID user-auth-service) correspondant au JWT.
-            // En mode mock, retourne le keycloakId tel quel.
             String effectiveRequesterId = drivers.resolveUserId(requesterId);
             if (!trip.belongsTo(effectiveRequesterId)) {
                 throw new ForbiddenOperationException("Only the trip driver or an admin can modify this trip");

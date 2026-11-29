@@ -14,13 +14,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 import java.util.function.Supplier;
 
-/**
- * Appel synchrone au service Utilisateurs protege par Resilience4j :
- * timeout + coupe-circuit (CircuitBreakerFactory) et nouvelle tentative limitee
- * (2 essais).
- * 403/404 ou liste vide -> false (conducteur non autorise), service
- * indisponible -> DriverVerificationException.
- */
+/** Appel à Utilisateurs protégé par un coupe-circuit Resilience4j, avec 2 essais pour les véhicules. */
 @Slf4j
 @Component
 public class DriverDirectoryAdapter implements DriverDirectory {
@@ -53,7 +47,6 @@ public class DriverDirectoryAdapter implements DriverDirectory {
     private String runProtected(String keycloakId, Supplier<String> action) {
         if (mockEnabled) {
             log.warn("USERS mock mode enabled: skipping remote verification for driver {}", keycloakId);
-            // En mode mock on retourne le keycloakId tel quel (comportement local inchangé)
             return keycloakId;
         }
         CircuitBreaker circuitBreaker = circuitBreakerFactory.create("users");
@@ -77,8 +70,6 @@ public class DriverDirectoryAdapter implements DriverDirectory {
     }
 
     private String fetchInternalUserId(String keycloakId) {
-        // Résout l'id interne (UUID en base) depuis le token JWT courant.
-        // FeignJwtInterceptor transfère automatiquement le header Authorization.
         try {
             UserSummaryResponse me = usersClient.getCurrentUser();
             return (me != null && me.id() != null) ? me.id() : keycloakId;
@@ -91,13 +82,11 @@ public class DriverDirectoryAdapter implements DriverDirectory {
     }
 
     private String callWithRetry(String keycloakId) {
-        // Étape 1 : résoudre l'id interne (UUID en base) depuis le token JWT courant.
         String internalId = fetchInternalUserId(keycloakId);
         if (internalId == null) {
             return null;
         }
 
-        // Étape 2 : vérifier les véhicules avec l'id interne (jusqu'à MAX_ATTEMPTS essais).
         RuntimeException last = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
@@ -105,7 +94,7 @@ public class DriverDirectoryAdapter implements DriverDirectory {
                 if (vehicles == null || vehicles.isEmpty()) {
                     return null; // conducteur sans véhicule → non éligible
                 }
-                return internalId; // ✅ retourne l'id interne pour le stocker dans trips
+                return internalId;
             } catch (FeignException.NotFound | FeignException.Forbidden e) {
                 return null; // utilisateur inconnu ou interdit → non éligible
             } catch (RuntimeException e) {
