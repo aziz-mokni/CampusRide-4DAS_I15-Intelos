@@ -37,8 +37,11 @@ public class UseCaseConfig {
     }
 
     @Bean
-    UpdateTripUseCase updateTripUseCase(TripRepository trips, LocationRepository locations, TripEventPublisher events) {
-        return new UpdateTripUseCase(trips, locations, events);
+    UpdateTripUseCase updateTripUseCase(TripRepository trips,
+                                        LocationRepository locations,
+                                        TripEventPublisher events,
+                                        DriverDirectory drivers) {
+        return new UpdateTripUseCase(trips, locations, events, drivers);
     }
 
     @Bean

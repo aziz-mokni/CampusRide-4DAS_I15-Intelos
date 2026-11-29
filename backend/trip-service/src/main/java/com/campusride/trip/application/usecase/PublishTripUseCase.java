@@ -24,14 +24,19 @@ public class PublishTripUseCase {
         this.drivers = drivers;
     }
 
-    public Trip execute(String driverId, String departureId, String arrivalId,
+    public Trip execute(String keycloakId, String departureId, String arrivalId,
                         Instant date, int places, BigDecimal prix) {
-        if (driverId == null || driverId.isBlank()) {
+        if (keycloakId == null || keycloakId.isBlank()) {
             throw new ForbiddenOperationException("Authenticated driver required");
         }
-        if (!drivers.isVerifiedDriver(driverId)) {
+
+        // Vérifie que le conducteur a un véhicule ET retourne son id interne (UUID en base).
+        // En mode mock, retourne le keycloakId lui-même (pas de user-auth-service).
+        String driverId = drivers.resolveVerifiedDriverId(keycloakId);
+        if (driverId == null) {
             throw new ForbiddenOperationException("Driver must be active and have a registered vehicle");
         }
+
         if (departureId.equals(arrivalId)) {
             throw new IllegalArgumentException("Departure and arrival locations must be different");
         }
@@ -47,6 +52,7 @@ public class PublishTripUseCase {
         Location arrival = locations.findById(arrivalId)
                 .orElseThrow(() -> new ResourceNotFoundException("Arrival location not found: " + arrivalId));
 
+        // driverId = id interne (UUID user-auth-service) → cohérent avec l'event user.blocked
         return trips.save(Trip.builder()
                 .driverId(driverId)
                 .departure(departure)
