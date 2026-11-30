@@ -16,6 +16,6 @@ public class ProcessedEventRepositoryAdapter implements ProcessedEventRepository
 
     @Override
     public void markProcessed(String eventId) {
-        repo.save(new ProcessedEventDocument(eventId, Instant.now()));
+        repo.save(new ProcessedEventEntity(eventId, Instant.now()));
     }
 }

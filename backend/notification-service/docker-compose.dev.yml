@@ -1,9 +1,5 @@
+# Plus besoin de MongoDB : la base H2 est embarquee dans le service (fichier ./data/notification_db)
 services:
-  mongo:
-    image: mongo:7
-    container_name: notif-mongo
-    ports:
-      - "27017:27017"
   mailpit:
     image: axllent/mailpit
     container_name: notif-mailpit

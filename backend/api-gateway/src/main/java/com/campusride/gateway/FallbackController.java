@@ -20,4 +20,13 @@ public class FallbackController {
                 "detail", "Le service Notifications est temporairement indisponible",
                 "degraded", true)));
     }
+
+    @RequestMapping("/fallback/meeting")
+    public Mono<ResponseEntity<Map<String, Object>>> meetingFallback() {
+        return Mono.just(ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(Map.of(
+                "title", "Service Unavailable",
+                "status", 503,
+                "detail", "Le service Messagerie (meeting) est temporairement indisponible",
+                "degraded", true)));
+    }
 }

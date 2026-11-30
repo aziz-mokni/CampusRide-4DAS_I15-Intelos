@@ -19,7 +19,7 @@ public class TemplateRepositoryAdapter implements TemplateRepository {
 
     @Override
     public Template save(Template t) {
-        repo.save(new TemplateDocument(t.getCode(), t.getSubject(), t.getBody()));
+        repo.save(new TemplateEntity(t.getCode(), t.getSubject(), t.getBody()));
         return t;
     }
 }

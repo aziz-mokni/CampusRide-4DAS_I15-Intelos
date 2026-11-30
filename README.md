@@ -28,7 +28,8 @@ Les étudiants se rendent chaque jour sur le campus depuis des quartiers ou des 
 | Trajets (`trip-service`) | 8082 | PostgreSQL | Sahar Raach |
 | Réservations et Paiements (`booking-service`) | 8083 | PostgreSQL | Tasnime Kaabachi |
 | Réputation et Modération (`reputation-service`) | 8084 | MongoDB | Aziz Mokni |
-| Notifications et Messagerie (`notification-service`) | 8085 | MongoDB | Imen Hammami |
+| Notifications (`notification-service`) | 8085 | H2 | Imen Hammami |
+| Messagerie / Meeting (`meeting-service`) | 8086 | MongoDB | Imen Hammami |
 
 Socle commun (développé par toute l'équipe) : `api-gateway` (8080), `discovery-server` (Eureka, 8761), Keycloak (8180), RabbitMQ.
 
@@ -60,7 +61,7 @@ CampusRide-4DAS_I15-Intelos/
 | Membre | Rôle |
 |---|---|
 | Tasnime Kaabachi | Réservations et Paiements |
-| Imen Hammami | Notifications et Messagerie |
+| Imen Hammami | Notifications et Messagerie (Meeting) |
 | Aziz Mokni | Réputation et Modération |
 | NourEl Houda Nasfi | Utilisateurs et Auth |
 | Sahar Raach | Trajets |

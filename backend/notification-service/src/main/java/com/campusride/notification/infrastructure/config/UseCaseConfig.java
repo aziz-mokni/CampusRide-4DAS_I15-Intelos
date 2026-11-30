@@ -20,9 +20,4 @@ public class UseCaseConfig {
     @Bean MarkNotificationAsReadUseCase markNotificationAsReadUseCase(NotificationRepository r) { return new MarkNotificationAsReadUseCase(r); }
     @Bean DeleteNotificationUseCase deleteNotificationUseCase(NotificationRepository r) { return new DeleteNotificationUseCase(r); }
     @Bean CreateNotificationUseCase createNotificationUseCase(NotificationRepository r) { return new CreateNotificationUseCase(r); }
-
-    @Bean CreateConversationUseCase createConversationUseCase(ConversationRepository r) { return new CreateConversationUseCase(r); }
-    @Bean ListConversationsUseCase listConversationsUseCase(ConversationRepository r) { return new ListConversationsUseCase(r); }
-    @Bean GetMessagesUseCase getMessagesUseCase(ConversationRepository r) { return new GetMessagesUseCase(r); }
-    @Bean SendMessageUseCase sendMessageUseCase(ConversationRepository r) { return new SendMessageUseCase(r); }
 }

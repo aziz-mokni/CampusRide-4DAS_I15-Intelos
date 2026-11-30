@@ -3,7 +3,7 @@
 # Arrêter :  docker compose down            (ajouter -v pour effacer aussi les données)
 #
 # Entrée unique : la Gateway http://localhost:8080 (JWT Keycloak obligatoire)
-# Eureka http://localhost:8761 · Keycloak http://localhost:8180 (admin/admin)
+# Eureka http://localhost:8761 · Console H2 (notifications) http://localhost:8085/h2-console · Keycloak http://localhost:8180 (admin/admin)
 # RabbitMQ http://localhost:15672 (guest/guest) · Mailpit http://localhost:8025 · pgAdmin http://localhost:5050
 #
 # Les bases, RabbitMQ et Keycloak utilisent des images toutes prêtes ; chaque microservice est
@@ -208,15 +208,7 @@ services:
       MONGODB_URI: mongodb://mongo-reputation:27017/reputation
     depends_on: [mongo-reputation, discovery-server]
 
-  # ─────────────── Notifications et Messagerie (Imen) ───────────────
-
-  mongo-notifications:
-    image: mongo:7
-    container_name: campusride-mongo-notifications
-    ports:
-      - "27019:27017"   # Compass : mongodb://localhost:27019
-    volumes:
-      - notifications_data:/data/db
+  # ─────────────── Notifications (Imen) : base H2 embarquee ───────────────
 
   mailpit:
     image: axllent/mailpit
@@ -230,18 +222,42 @@ services:
     build: ./backend/notification-service
     container_name: campusride-notification
     ports:
-      - "8085:8085"
+      - "8085:8085"     # console H2 : http://localhost:8085/h2-console (JDBC URL jdbc:h2:file:/app/data/notification_db, user sa)
     environment:
       <<: [*eureka, *rabbit, *keycloak]
-      MONGODB_URI: mongodb://mongo-notifications:27017/notification_db
+      H2_URL: jdbc:h2:file:/app/data/notification_db;AUTO_SERVER=TRUE
       KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/covoiturage/protocol/openid-connect/token
       MAIL_ENABLED: "true"
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
+    volumes:
+      - notifications_data:/app/data   # fichier H2 conserve entre deux redemarrages
     depends_on:
-      mongo-notifications: { condition: service_started }
       rabbitmq: { condition: service_healthy }
       mailpit: { condition: service_started }
+      discovery-server: { condition: service_started }
+
+  # ─────────────── Messagerie / Meeting (Imen) ───────────────
+
+  mongo-meeting:
+    image: mongo:7
+    container_name: campusride-mongo-meeting
+    ports:
+      - "27019:27017"   # Compass : mongodb://localhost:27019
+    volumes:
+      - meeting_data:/data/db
+
+  meeting-service:
+    <<: *service
+    build: ./backend/meeting-service
+    container_name: campusride-meeting
+    ports:
+      - "8086:8086"
+    environment:
+      <<: [*eureka, *keycloak]
+      MONGODB_URI: mongodb://mongo-meeting:27017/meeting_db
+    depends_on:
+      mongo-meeting: { condition: service_started }
       discovery-server: { condition: service_started }
 
   # ─────────────── Outils de dev ───────────────
@@ -270,4 +286,5 @@ volumes:
   bookings_data:
   reputation_data:
   notifications_data:
+  meeting_data:
   pgadmin_data:

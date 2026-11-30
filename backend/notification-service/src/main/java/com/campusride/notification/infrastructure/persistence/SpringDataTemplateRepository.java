@@ -1,5 +1,5 @@
 package com.campusride.notification.infrastructure.persistence;
 
-import org.springframework.data.mongodb.repository.MongoRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface SpringDataTemplateRepository extends MongoRepository<TemplateDocument, String> {}
+public interface SpringDataTemplateRepository extends JpaRepository<TemplateEntity, String> {}
