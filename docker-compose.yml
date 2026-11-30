@@ -108,6 +108,9 @@ services:
       DB_NAME: campusride_users
       DB_USERNAME: postgres
       DB_PASSWORD: postgres
+      KEYCLOAK_URL: http://keycloak:8080   # API admin : création des comptes
+      KEYCLOAK_ADMIN_USERNAME: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin
     depends_on:
       postgres-users: { condition: service_healthy }
       rabbitmq: { condition: service_healthy }

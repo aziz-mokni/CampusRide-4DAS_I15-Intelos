@@ -27,8 +27,9 @@ class UserCrudTest {
     @MockBean
     RabbitTemplate rabbitTemplate;   // pas de broker pendant les tests
 
-    private static final String USER =
-            "{\"firstName\":\"Nour\",\"lastName\":\"Nasfi\",\"university\":\"ESPRIT\"}";
+    private static String user(String email) {
+        return "{\"email\":\"" + email + "\",\"firstName\":\"Nour\",\"lastName\":\"Nasfi\",\"university\":\"ESPRIT\"}";
+    }
 
     private static String vehicle(String plate, int seats) {
         return "{\"brand\":\"Renault\",\"model\":\"Clio\",\"color\":\"rouge\","
@@ -37,8 +38,8 @@ class UserCrudTest {
 
     private String createUser(String subject, String email) throws Exception {
         String body = mvc.perform(post("/api/v1/users")
-                        .with(jwt().jwt(j -> j.subject(subject).claim("email", email)))
-                        .contentType(MediaType.APPLICATION_JSON).content(USER))
+                        .with(jwt().jwt(j -> j.subject(subject)))
+                        .contentType(MediaType.APPLICATION_JSON).content(user(email)))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.id");

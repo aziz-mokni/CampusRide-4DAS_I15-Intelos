@@ -3,6 +3,7 @@ package com.campusride.userauth.application.service;
 import com.campusride.userauth.application.port.in.CreateUserCommand;
 import com.campusride.userauth.application.port.in.UpdateProfileCommand;
 import com.campusride.userauth.application.port.out.EventPublisherPort;
+import com.campusride.userauth.application.port.out.IdentityProviderPort;
 import com.campusride.userauth.application.port.out.UserRepositoryPort;
 import com.campusride.userauth.domain.exception.EmailAlreadyUsedException;
 import com.campusride.userauth.domain.exception.UserNotFoundException;
@@ -31,13 +32,15 @@ class UserServiceTest {
 
     private UserRepositoryPort users;
     private EventPublisherPort events;
+    private IdentityProviderPort identity;
     private UserService service;
 
     @BeforeEach
     void setUp() {
         users = mock(UserRepositoryPort.class);
         events = mock(EventPublisherPort.class);
-        service = new UserService(users, events);
+        identity = mock(IdentityProviderPort.class);
+        service = new UserService(users, events, identity);
         // save() renvoie l'utilisateur reçu, comme le ferait la base
         when(users.save(any(User.class))).thenAnswer(i -> i.getArgument(0));
     }
@@ -51,7 +54,7 @@ class UserServiceTest {
 
     @Test
     void create_newUser_savesAnActiveUserAndPublishesUserRegistered() {
-        CreateUserCommand command = new CreateUserCommand("kc-9", "nour@esprit.tn", "Nour",
+        CreateUserCommand command = new CreateUserCommand("kc-9", "nour@esprit.tn", null, "Nour",
                 "Nasfi", "22111222", "ESPRIT", null, "bio");
 
         User created = service.create(command);
@@ -72,13 +75,37 @@ class UserServiceTest {
     @Test
     void create_duplicateEmail_throwsAndSavesNothing() {
         when(users.existsByEmail("nour@esprit.tn")).thenReturn(true);
-        CreateUserCommand command = new CreateUserCommand("kc-9", "nour@esprit.tn", "Nour",
+        CreateUserCommand command = new CreateUserCommand("kc-9", "nour@esprit.tn", null, "Nour",
                 "Nasfi", null, "ESPRIT", null, null);
 
         assertThrows(EmailAlreadyUsedException.class, () -> service.create(command));
 
         verify(users, never()).save(any(User.class));
         verify(events, never()).publishUserRegistered(any(User.class));
+    }
+
+    @Test
+    void create_withPassword_createsTheKeycloakAccountAndLinksIt() {
+        when(identity.createAccount("sami@esprit.tn", "secret123", "Sami", "Ben")).thenReturn("kc-new");
+        CreateUserCommand command = new CreateUserCommand("kc-admin", "sami@esprit.tn", "secret123",
+                "Sami", "Ben", null, null, null, null);
+
+        User created = service.create(command);
+
+        assertEquals("kc-new", created.getKeycloakId());
+        assertEquals("sami@esprit.tn", created.getEmail());
+    }
+
+    @Test
+    void create_withPassword_saveFails_deletesTheKeycloakAccount() {
+        when(identity.createAccount(any(), any(), any(), any())).thenReturn("kc-new");
+        when(users.save(any(User.class))).thenThrow(new RuntimeException("db down"));
+        CreateUserCommand command = new CreateUserCommand("kc-admin", "sami@esprit.tn", "secret123",
+                "Sami", "Ben", null, null, null, null);
+
+        assertThrows(RuntimeException.class, () -> service.create(command));
+
+        verify(identity).deleteAccount("kc-new");
     }
 
     // ---------- lecture ----------

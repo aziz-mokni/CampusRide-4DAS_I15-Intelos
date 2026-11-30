@@ -28,6 +28,46 @@
     {
       "key": "reportId",
       "value": ""
+    },
+    {
+      "key": "gatewayRoot",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "gatewayUrl",
+      "value": "http://localhost:8080/api/v1"
+    },
+    {
+      "key": "reputationUrl",
+      "value": "http://localhost:8084/api/v1"
+    },
+    {
+      "key": "keycloakUrl",
+      "value": "http://localhost:8180"
+    },
+    {
+      "key": "kcUser",
+      "value": "user1"
+    },
+    {
+      "key": "kcPassword",
+      "value": "CHANGE_ME"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "grun",
+      "value": ""
+    },
+    {
+      "key": "gReviewId",
+      "value": ""
+    },
+    {
+      "key": "gReportId",
+      "value": ""
     }
   ],
   "item": [
@@ -1303,6 +1343,635 @@
                 "completed-trips",
                 "old-trip-{{run}}"
               ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Via gateway",
+      "description": "Same API through the gateway (http://localhost:8080) with a Keycloak JWT. Needs the full stack (root docker-compose) and the Keycloak user kcUser/kcPassword.",
+      "auth": {
+        "type": "bearer",
+        "bearer": [
+          {
+            "key": "token",
+            "value": "{{token}}",
+            "type": "string"
+          }
+        ]
+      },
+      "item": [
+        {
+          "name": "Get Keycloak token (user1)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"token\", pm.response.json().access_token);"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// fresh ids on every run so the folder can be re-run on the same database",
+                  "pm.collectionVariables.set(\"grun\", Math.floor(Math.random()*1e6));",
+                  "pm.collectionVariables.set(\"now\", new Date().toISOString());"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "urlencoded",
+              "urlencoded": [
+                {
+                  "key": "grant_type",
+                  "value": "password"
+                },
+                {
+                  "key": "client_id",
+                  "value": "campusride-api"
+                },
+                {
+                  "key": "username",
+                  "value": "{{kcUser}}"
+                },
+                {
+                  "key": "password",
+                  "value": "{{kcPassword}}"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{keycloakUrl}}/realms/covoiturage/protocol/openid-connect/token",
+              "host": [
+                "{{keycloakUrl}}"
+              ],
+              "path": [
+                "realms",
+                "covoiturage",
+                "protocol",
+                "openid-connect",
+                "token"
+              ]
+            }
+          }
+        },
+        {
+          "name": "No token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/users/driver-{{grun}}/score",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "driver-{{grun}}",
+                "score"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Invalid token -> 401",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/users/driver-{{grun}}/score",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "driver-{{grun}}",
+                "score"
+              ]
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "not-a-jwt",
+                  "type": "string"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "OpenAPI docs public -> 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"reputation spec\", () => pm.expect(pm.response.json().info.title).to.include(\"Reputation\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayRoot}}/docs/reputation/v3/api-docs",
+              "host": [
+                "{{gatewayRoot}}"
+              ],
+              "path": [
+                "docs",
+                "reputation",
+                "v3",
+                "api-docs"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Setup: completed trip (direct, not routed)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{reputationUrl}}/completed-trips",
+              "host": [
+                "{{reputationUrl}}"
+              ],
+              "path": [
+                "completed-trips"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tripId\": \"gtrip-{{grun}}\",\n  \"driverId\": \"driver-{{grun}}\",\n  \"passengerIds\": [\n    \"pass1-{{grun}}\"\n  ],\n  \"completedAt\": \"{{now}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "completed-trips not exposed -> 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 404\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/completed-trips/gtrip-{{grun}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "completed-trips",
+                "gtrip-{{grun}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"gReviewId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/reviews",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "reviews"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"tripId\": \"gtrip-{{grun}}\",\n  \"authorId\": \"pass1-{{grun}}\",\n  \"targetId\": \"driver-{{grun}}\",\n  \"rating\": 5,\n  \"comment\": \"Via gateway\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"rating 5\", () => pm.expect(pm.response.json().rating).to.eql(5));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/reviews/{{gReviewId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{gReviewId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Driver score (routed to reputation, not users)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 review, avg 5\", () => { const s = pm.response.json(); pm.expect(s.reviewCount).to.eql(1); pm.expect(s.averageRating).to.eql(5); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/users/driver-{{grun}}/score",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "driver-{{grun}}",
+                "score"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Driver reviews",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"1 review\", () => pm.expect(pm.response.json().content.length).to.eql(1));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/users/driver-{{grun}}/reviews?size=5",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "driver-{{grun}}",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "size",
+                  "value": "5"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Report driver",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 201\", () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set(\"gReportId\", pm.response.json().id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/reports",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "reports"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reporterId\": \"pass1-{{grun}}\",\n  \"reportedUserId\": \"driver-{{grun}}\",\n  \"tripId\": \"gtrip-{{grun}}\",\n  \"reason\": \"DANGEROUS_DRIVING\",\n  \"description\": \"Via gateway\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Get report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"PENDING\", () => pm.expect(pm.response.json().status).to.eql(\"PENDING\"));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/reports/{{gReportId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "reports",
+                "{{gReportId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Driver sanctions",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/users/driver-{{grun}}/sanctions",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "users",
+                "driver-{{grun}}",
+                "sanctions"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup: delete report",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/reports/{{gReportId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "reports",
+                "{{gReportId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup: delete review",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{gatewayUrl}}/reviews/{{gReviewId}}",
+              "host": [
+                "{{gatewayUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{gReviewId}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Cleanup: delete trip (direct)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 204\", () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{reputationUrl}}/completed-trips/gtrip-{{grun}}",
+              "host": [
+                "{{reputationUrl}}"
+              ],
+              "path": [
+                "completed-trips",
+                "gtrip-{{grun}}"
+              ]
+            },
+            "auth": {
+              "type": "noauth"
             }
           }
         }

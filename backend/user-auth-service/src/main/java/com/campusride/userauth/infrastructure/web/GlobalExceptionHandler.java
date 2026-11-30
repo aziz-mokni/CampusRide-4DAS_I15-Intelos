@@ -32,6 +32,11 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.CONFLICT, "email-already-used", e.getMessage(), req);
     }
 
+    @ExceptionHandler(KeycloakIdAlreadyUsedException.class)
+    public ProblemDetail keycloakIdUsed(KeycloakIdAlreadyUsedException e, HttpServletRequest req) {
+        return problem(HttpStatus.CONFLICT, "keycloak-id-already-used", e.getMessage(), req);
+    }
+
     @ExceptionHandler(PlateNumberAlreadyUsedException.class)
     public ProblemDetail plateUsed(PlateNumberAlreadyUsedException e, HttpServletRequest req) {
         return problem(HttpStatus.CONFLICT, "plate-already-used", e.getMessage(), req);

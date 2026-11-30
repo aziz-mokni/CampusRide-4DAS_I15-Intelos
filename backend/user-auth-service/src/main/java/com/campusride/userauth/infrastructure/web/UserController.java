@@ -30,12 +30,11 @@ public class UserController {
 
     @PostMapping
     public ResponseEntity<UserResponse> create(@Valid @RequestBody CreateUserRequest r,
-                                               @AuthenticationPrincipal Jwt jwt) {
-        String email = jwt.getClaimAsString("email");
-        if (email == null || email.isBlank()) {
-            throw new IllegalArgumentException("Le JWT ne contient pas d'adresse e-mail");
+                                               Authentication auth, @AuthenticationPrincipal Jwt jwt) {
+        if (r.password() != null && !isAdmin(auth)) {
+            throw new AccessDeniedException("Seul un administrateur peut créer un compte pour quelqu'un d'autre");
         }
-        User user = userUseCase.create(new CreateUserCommand(jwt.getSubject(), email,
+        User user = userUseCase.create(new CreateUserCommand(jwt.getSubject(), r.email(), r.password(),
                 r.firstName(), r.lastName(), r.phone(), r.university(), r.photoUrl(), r.bio()));
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(user.getId()).toUri();
@@ -118,10 +117,12 @@ public class UserController {
         return WebMapper.toResponse(userUseCase.changeStatus(id, r.status()));
     }
 
+    private static boolean isAdmin(Authentication auth) {
+        return auth.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+    }
+
     private void checkOwnerOrAdmin(String userId, Authentication auth, Jwt jwt) {
-        boolean admin = auth.getAuthorities().stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
-        if (admin) {
+        if (isAdmin(auth)) {
             return;
         }
         User target = userUseCase.getById(userId);   // 404 si inconnu

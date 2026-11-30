@@ -12,10 +12,12 @@ public class UserService implements ManageUserUseCase {
 
     private final UserRepositoryPort users;
     private final EventPublisherPort events;
+    private final IdentityProviderPort identity;
 
-    public UserService(UserRepositoryPort users, EventPublisherPort events) {
+    public UserService(UserRepositoryPort users, EventPublisherPort events, IdentityProviderPort identity) {
         this.users = users;
         this.events = events;
+        this.identity = identity;
     }
 
     @Override
@@ -23,11 +25,24 @@ public class UserService implements ManageUserUseCase {
         if (users.existsByEmail(c.email())) {
             throw new EmailAlreadyUsedException(c.email());
         }
+        boolean newAccount = c.password() != null;
+        String keycloakId = newAccount
+                ? identity.createAccount(c.email(), c.password(), c.firstName(), c.lastName())
+                : c.keycloakId();
+        if (!newAccount && users.findByKeycloakId(keycloakId).isPresent()) {
+            throw new KeycloakIdAlreadyUsedException(keycloakId);
+        }
         Profile profile = new Profile(UUID.randomUUID().toString(), c.firstName(),
                 c.lastName(), c.phone(), c.university(), c.photoUrl(), c.bio());
-        User user = new User(UUID.randomUUID().toString(), c.keycloakId(), c.email(),
+        User user = new User(UUID.randomUUID().toString(), keycloakId, c.email(),
                 Role.USER, UserStatus.ACTIVE, Instant.now(), profile);
-        User saved = users.save(user);
+        User saved;
+        try {
+            saved = users.save(user);
+        } catch (RuntimeException e) {
+            if (newAccount) identity.deleteAccount(keycloakId);   // pas de compte Keycloak orphelin
+            throw e;
+        }
         events.publishUserRegistered(saved);
         return saved;
     }
