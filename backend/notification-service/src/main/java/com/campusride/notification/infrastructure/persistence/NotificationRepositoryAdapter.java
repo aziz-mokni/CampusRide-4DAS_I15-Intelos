@@ -9,6 +9,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -29,9 +30,9 @@ public class NotificationRepositoryAdapter implements NotificationRepository {
     }
 
     @Override
-    public List<Notification> findByUserId(String userId, NotificationStatus status, Channel channel, int page, int size) {
+    public List<Notification> findByUserIds(Collection<String> userIds, NotificationStatus status, Channel channel, int page, int size) {
         PageRequest pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
-        return repo.search(userId, status, channel, pageable).stream().map(this::toDomain).toList();
+        return repo.search(userIds, status, channel, pageable).stream().map(this::toDomain).toList();
     }
 
     @Override

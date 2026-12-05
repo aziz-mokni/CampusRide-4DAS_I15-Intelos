@@ -3,13 +3,28 @@ package com.campusride.notification.infrastructure.client;
 import feign.RequestInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Configuration
 public class FeignConfig {
 
-    /** Ajoute le jeton Keycloak (client credentials) a chaque appel Feign. */
+    /**
+     * Pendant une requete HTTP : on transmet le JWT de l'utilisateur (necessaire pour GET /users/me).
+     * Hors requete (traitement d'un evenement RabbitMQ) : jeton "service" Keycloak (client credentials).
+     */
     @Bean
     public RequestInterceptor bearerTokenInterceptor(KeycloakServiceTokenProvider tokenProvider) {
-        return template -> template.header("Authorization", "Bearer " + tokenProvider.getToken());
+        return template -> {
+            if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+                String auth = attrs.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
+                if (auth != null && auth.startsWith("Bearer ")) {
+                    template.header(HttpHeaders.AUTHORIZATION, auth);
+                    return;
+                }
+            }
+            template.header(HttpHeaders.AUTHORIZATION, "Bearer " + tokenProvider.getToken());
+        };
     }
 }

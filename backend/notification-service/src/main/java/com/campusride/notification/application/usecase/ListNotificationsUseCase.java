@@ -5,6 +5,7 @@ import com.campusride.notification.domain.enums.NotificationStatus;
 import com.campusride.notification.domain.model.Notification;
 import com.campusride.notification.domain.port.NotificationRepository;
 
+import java.util.Collection;
 import java.util.List;
 
 public class ListNotificationsUseCase {
@@ -15,7 +16,7 @@ public class ListNotificationsUseCase {
         this.notifications = notifications;
     }
 
-    public List<Notification> execute(String userId, NotificationStatus status, Channel channel, int page, int size) {
-        return notifications.findByUserId(userId, status, channel, page, size);
+    public List<Notification> execute(Collection<String> userIds, NotificationStatus status, Channel channel, int page, int size) {
+        return notifications.findByUserIds(userIds, status, channel, page, size);
     }
 }

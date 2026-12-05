@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 
 public interface SpringDataNotificationRepository extends JpaRepository<NotificationEntity, String> {
@@ -14,11 +15,11 @@ public interface SpringDataNotificationRepository extends JpaRepository<Notifica
     /** Filtres optionnels : un parametre null n'est pas pris en compte. */
     @Query("""
             select n from NotificationEntity n
-            where n.userId = :userId
+            where n.userId in :userIds
               and (:status is null or n.status = :status)
               and (:channel is null or n.channel = :channel)
             """)
-    List<NotificationEntity> search(@Param("userId") String userId,
+    List<NotificationEntity> search(@Param("userIds") Collection<String> userIds,
                                     @Param("status") NotificationStatus status,
                                     @Param("channel") Channel channel,
                                     Pageable pageable);

@@ -4,6 +4,7 @@ import com.campusride.notification.domain.exception.ForbiddenOperationException;
 import com.campusride.notification.domain.exception.ResourceNotFoundException;
 import com.campusride.notification.domain.model.Notification;
 import com.campusride.notification.domain.port.NotificationRepository;
+import java.util.Collection;
 
 public class MarkNotificationAsReadUseCase {
 
@@ -13,10 +14,10 @@ public class MarkNotificationAsReadUseCase {
         this.notifications = notifications;
     }
 
-    public Notification execute(String notificationId, String userId) {
+    public Notification execute(String notificationId, Collection<String> userIds) {
         Notification n = notifications.findById(notificationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Notification " + notificationId + " not found"));
-        if (!n.belongsTo(userId)) {
+        if (!n.belongsToAny(userIds)) {
             throw new ForbiddenOperationException("This notification belongs to another user");
         }
         n.markAsRead();

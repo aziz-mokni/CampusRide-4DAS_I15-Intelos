@@ -35,8 +35,8 @@ class HandleEventUseCaseTest {
         }
 
         @Override
-        public List<Notification> findByUserId(String userId, NotificationStatus status, Channel channel, int page, int size) {
-            return store.stream().filter(n -> userId.equals(n.getUserId())).toList();
+        public List<Notification> findByUserIds(Collection<String> userIds, NotificationStatus status, Channel channel, int page, int size) {
+            return store.stream().filter(n -> userIds.contains(n.getUserId())).toList();
         }
 
         @Override

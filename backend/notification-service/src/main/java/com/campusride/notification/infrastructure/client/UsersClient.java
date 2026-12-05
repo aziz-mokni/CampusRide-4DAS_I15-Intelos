@@ -13,4 +13,8 @@ public interface UsersClient {
 
     @GetMapping("/api/v1/users/{id}")
     UserResponse getUser(@PathVariable("id") String id);
+
+    /** Profil de l'utilisateur connecte (le JWT de l'appelant est transmis par FeignConfig). */
+    @GetMapping("/api/v1/users/me")
+    UserResponse me();
 }

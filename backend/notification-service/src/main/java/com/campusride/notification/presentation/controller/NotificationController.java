@@ -4,6 +4,7 @@ import com.campusride.notification.application.usecase.*;
 import com.campusride.notification.domain.enums.Channel;
 import com.campusride.notification.domain.enums.NotificationStatus;
 import com.campusride.notification.domain.model.Notification;
+import com.campusride.notification.infrastructure.client.CurrentUserIds;
 import com.campusride.notification.presentation.dto.CreateNotificationRequest;
 import com.campusride.notification.presentation.dto.NotificationResponse;
 import io.swagger.v3.oas.annotations.Operation;
@@ -30,6 +31,7 @@ public class NotificationController {
     private final MarkNotificationAsReadUseCase markNotificationAsRead;
     private final DeleteNotificationUseCase deleteNotification;
     private final CreateNotificationUseCase createNotification;
+    private final CurrentUserIds currentUserIds;
 
     @GetMapping
     @Operation(summary = "Notifications de l'utilisateur connecte (200, 401)",
@@ -42,31 +44,32 @@ public class NotificationController {
         Channel effectiveChannel = channel == null ? Channel.IN_APP : channel;
         int safePage = Math.max(page, 0);
         int safeSize = Math.min(Math.max(size, 1), 100);
-        return listNotifications.execute(jwt.getSubject(), status, effectiveChannel, safePage, safeSize)
+        return listNotifications.execute(currentUserIds.of(jwt), status, effectiveChannel, safePage, safeSize)
                 .stream().map(NotificationResponse::from).toList();
     }
 
     @GetMapping("/{id}")
     @Operation(summary = "Detail d'une notification (200, 401, 403, 404)")
     public NotificationResponse get(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
-        return NotificationResponse.from(getNotification.execute(id, jwt.getSubject()));
+        return NotificationResponse.from(getNotification.execute(id, currentUserIds.of(jwt)));
     }
 
     @PatchMapping("/{id}")
     @Operation(summary = "Marquer comme lue (200, 401, 403, 404)")
     public NotificationResponse markAsRead(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
-        return NotificationResponse.from(markNotificationAsRead.execute(id, jwt.getSubject()));
+        return NotificationResponse.from(markNotificationAsRead.execute(id, currentUserIds.of(jwt)));
     }
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Supprimer une notification (204, 401, 403, 404)")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
-        deleteNotification.execute(id, jwt.getSubject());
+        deleteNotification.execute(id, currentUserIds.of(jwt));
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping
-    @Operation(summary = "Creer une notification manuellement - ADMIN (201, 400, 401, 403)")
+    @Operation(summary = "Creer une notification manuellement - ADMIN (201, 400, 401, 403)",
+               description = "userId : id du service Utilisateurs (recommande, comme les evenements) ou id Keycloak.")
     public ResponseEntity<NotificationResponse> create(@Valid @RequestBody CreateNotificationRequest request) {
         Notification created = createNotification.execute(request.userId(), request.type(), request.message());
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
