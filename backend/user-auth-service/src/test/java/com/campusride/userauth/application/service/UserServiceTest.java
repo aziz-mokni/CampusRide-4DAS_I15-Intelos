@@ -1,5 +1,5 @@
 package com.campusride.userauth.application.service;
-
+import com.campusride.userauth.domain.exception.UserBlockedException;
 import com.campusride.userauth.application.port.in.CreateUserCommand;
 import com.campusride.userauth.application.port.in.UpdateProfileCommand;
 import com.campusride.userauth.application.port.out.EventPublisherPort;
@@ -177,6 +177,18 @@ class UserServiceTest {
         verify(users, never()).save(any(User.class));
     }
 
+    @Test
+    void updateProfile_blockedUser_throwsUserBlockedAndSavesNothing() {
+        User user = userWithStatus(UserStatus.BLOCKED);
+        when(users.findById("u1")).thenReturn(Optional.of(user));
+        UpdateProfileCommand command = new UpdateProfileCommand("Sami", "Ben Ali", null,
+                "ESPRIT", null, "tentative");
+
+        assertThrows(UserBlockedException.class, () -> service.updateProfile("u1", command));
+
+        assertEquals("Nour", user.getProfile().getFirstName());
+        verify(users, never()).save(any(User.class));
+    }
     // ---------- changement de statut ----------
 
     @Test

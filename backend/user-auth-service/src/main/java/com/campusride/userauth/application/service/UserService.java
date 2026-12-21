@@ -71,6 +71,9 @@ public class UserService implements ManageUserUseCase {
     @Override
     public User updateProfile(String id, UpdateProfileCommand c) {
         User user = getById(id);
+        if (!user.isActive()) {
+            throw new UserBlockedException(id);
+        }
         user.getProfile().update(c.firstName(), c.lastName(), c.phone(),
                 c.university(), c.photoUrl(), c.bio());
         return users.save(user);
