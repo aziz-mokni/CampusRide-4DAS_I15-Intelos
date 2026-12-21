@@ -44,7 +44,8 @@ public class TripController {
     @PostMapping("/locations")
     @Operation(summary = "Creer un lieu de depart ou d'arrivee (201, 400, 401)")
     public ResponseEntity<LocationResponse> createLocation(@Valid @RequestBody CreateLocationRequest request) {
-        Location created = createLocation.execute(request.campus(), request.ville(), request.adresse());
+        Location created = createLocation.execute(
+                request.campus(), request.ville(), request.adresse(), request.latitude(), request.longitude());
         URI locationUri = ServletUriComponentsBuilder.fromCurrentRequest()
                 .path("/{id}").buildAndExpand(created.getId()).toUri();
         return ResponseEntity.created(locationUri).body(LocationResponse.from(created));

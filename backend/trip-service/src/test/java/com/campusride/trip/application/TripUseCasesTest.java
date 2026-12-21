@@ -138,7 +138,7 @@ class TripUseCasesTest {
         when(locationRepository.findByCampusIgnoreCaseAndVilleIgnoreCaseAndAdresseIgnoreCase("ESPRIT", "Ariana", "Ghazela"))
                 .thenReturn(Optional.of(dep));
 
-        Location result = createLocationUseCase.execute("  ESPRIT ", " Ariana ", " Ghazela ");
+        Location result = createLocationUseCase.execute("  ESPRIT ", " Ariana ", " Ghazela ", null, null);
 
         assertEquals("loc-1", result.getId());
         verify(locationRepository, never()).save(any());
@@ -150,9 +150,41 @@ class TripUseCasesTest {
                 .thenReturn(Optional.empty());
         when(locationRepository.save(any())).thenReturn(arr);
 
-        Location result = createLocationUseCase.execute("INSAT", "Tunis", "Centre Urbain");
+        Location result = createLocationUseCase.execute("INSAT", "Tunis", "Centre Urbain", 36.84, 10.2);
 
         assertEquals("loc-2", result.getId());
         verify(locationRepository).save(any());
+    }
+
+    @Test
+    void createLocationFillsMissingCoordinatesOnExistingPlace() {
+        Location bare = Location.builder().id("loc-9").campus("ESPRIT").ville("Ariana").adresse("Ghazela").build();
+        when(locationRepository.findByCampusIgnoreCaseAndVilleIgnoreCaseAndAdresseIgnoreCase("ESPRIT", "Ariana", "Ghazela"))
+                .thenReturn(Optional.of(bare));
+        when(locationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Location result = createLocationUseCase.execute("ESPRIT", "Ariana", "Ghazela", 36.899, 10.19);
+
+        assertEquals(36.899, result.getLatitude());
+        assertEquals(10.19, result.getLongitude());
+    }
+
+    @Test
+    void createLocationNeverMovesAPlaceThatHasCoordinates() {
+        Location placed = Location.builder().id("loc-9").campus("ESPRIT").ville("Ariana").adresse("Ghazela")
+                .latitude(36.899).longitude(10.19).build();
+        when(locationRepository.findByCampusIgnoreCaseAndVilleIgnoreCaseAndAdresseIgnoreCase("ESPRIT", "Ariana", "Ghazela"))
+                .thenReturn(Optional.of(placed));
+
+        Location result = createLocationUseCase.execute("ESPRIT", "Ariana", "Ghazela", 30.0, 9.0);
+
+        assertEquals(36.899, result.getLatitude());
+        verify(locationRepository, never()).save(any());
+    }
+
+    @Test
+    void createLocationRejectsHalfACoordinatePair() {
+        assertThrows(IllegalArgumentException.class, () ->
+                createLocationUseCase.execute("ESPRIT", "Ariana", "Ghazela", 36.9, null));
     }
 }

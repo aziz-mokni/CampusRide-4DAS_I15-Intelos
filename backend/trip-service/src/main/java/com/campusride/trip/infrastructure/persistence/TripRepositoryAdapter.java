@@ -14,7 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.ZoneOffset;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -22,6 +22,9 @@ import java.util.Optional;
 @Component
 @RequiredArgsConstructor
 public class TripRepositoryAdapter implements TripRepository {
+
+    /** The ?date= filter means a calendar day on campus, not in UTC. */
+    private static final ZoneId CAMPUS_ZONE = ZoneId.of("Africa/Tunis");
 
     private final SpringDataTripRepository tripRepository;
     private final SpringDataLocationRepository locationRepository;
@@ -79,8 +82,8 @@ public class TripRepositoryAdapter implements TripRepository {
                 ));
             }
             if (date != null) {
-                Instant start = date.atStartOfDay(ZoneOffset.UTC).toInstant();
-                Instant end = date.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant();
+                Instant start = date.atStartOfDay(CAMPUS_ZONE).toInstant();
+                Instant end = date.plusDays(1).atStartOfDay(CAMPUS_ZONE).toInstant();
                 predicates.add(cb.greaterThanOrEqualTo(root.get("date"), start));
                 predicates.add(cb.lessThan(root.get("date"), end));
             }

@@ -1,7 +1,5 @@
 {
   "Servers": {
-    "1": {"Name": "user-auth (campusride_users)", "Group": "CampusRide", "Host": "host.docker.internal", "Port": 5434, "MaintenanceDB": "campusride_users", "Username": "postgres"},
-    "2": {"Name": "trip (trip_db)",               "Group": "CampusRide", "Host": "host.docker.internal", "Port": 5433, "MaintenanceDB": "trip_db",          "Username": "postgres"},
-    "3": {"Name": "booking (booking_db)",         "Group": "CampusRide", "Host": "host.docker.internal", "Port": 5435, "MaintenanceDB": "booking_db",       "Username": "postgres"}
+    "1": {"Name": "CampusRide (postgres partagé)", "Group": "CampusRide", "Host": "postgres", "Port": 5432, "MaintenanceDB": "postgres", "Username": "postgres"}
   }
 }

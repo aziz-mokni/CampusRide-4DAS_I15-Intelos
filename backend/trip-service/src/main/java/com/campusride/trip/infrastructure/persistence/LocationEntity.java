@@ -35,12 +35,18 @@ public class LocationEntity {
     @Column(nullable = false)
     private String adresse;
 
+    private Double latitude;
+
+    private Double longitude;
+
     public Location toDomain() {
         return Location.builder()
                 .id(id)
                 .campus(campus)
                 .ville(ville)
                 .adresse(adresse)
+                .latitude(latitude)
+                .longitude(longitude)
                 .build();
     }
 
@@ -50,6 +56,8 @@ public class LocationEntity {
                 .campus(location.getCampus())
                 .ville(location.getVille())
                 .adresse(location.getAdresse())
+                .latitude(location.getLatitude())
+                .longitude(location.getLongitude())
                 .build();
     }
 }

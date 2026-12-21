@@ -1,6 +1,7 @@
 {
   "id": "f3c9757c-8d20-440b-ae0f-c0181a772fed",
   "realm": "covoiturage",
+  "loginTheme": "campusride",
   "notBefore": 0,
   "defaultSignatureAlgorithm": "RS256",
   "revokeRefreshToken": false,
@@ -699,10 +700,12 @@
       "alwaysDisplayInConsole": false,
       "clientAuthenticatorType": "client-secret",
       "redirectUris": [
-        "/*"
+        "/*",
+        "http://localhost:4200/*"
       ],
       "webOrigins": [
-        "/*"
+        "/*",
+        "http://localhost:4200"
       ],
       "notBefore": 0,
       "bearerOnly": false,
@@ -716,6 +719,8 @@
       "protocol": "openid-connect",
       "attributes": {
         "realm_client": "false",
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*",
         "oidc.ciba.grant.enabled": "false",
         "backchannel.logout.session.required": "true",
         "oauth2.device.authorization.grant.enabled": "false",
@@ -1766,8 +1771,9 @@
       }
     ]
   },
-  "internationalizationEnabled": false,
-  "supportedLocales": [],
+  "internationalizationEnabled": true,
+  "supportedLocales": ["fr"],
+  "defaultLocale": "fr",
   "authenticationFlows": [
     {
       "id": "6de43b71-09af-41cf-b50d-3fac1e08d2cb",

@@ -16,4 +16,7 @@ public class Location {
     private String campus;
     private String ville;
     private String adresse;
+    /** WGS84 point of the campus entrance; null for places created before coordinates existed. */
+    private Double latitude;
+    private Double longitude;
 }

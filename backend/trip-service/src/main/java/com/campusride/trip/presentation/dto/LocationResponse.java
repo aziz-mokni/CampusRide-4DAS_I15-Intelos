@@ -6,14 +6,18 @@ public record LocationResponse(
         String id,
         String campus,
         String ville,
-        String adresse
+        String adresse,
+        Double latitude,
+        Double longitude
 ) {
     public static LocationResponse from(Location location) {
         return new LocationResponse(
                 location.getId(),
                 location.getCampus(),
                 location.getVille(),
-                location.getAdresse()
+                location.getAdresse(),
+                location.getLatitude(),
+                location.getLongitude()
         );
     }
 }
