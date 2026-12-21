@@ -14,4 +14,5 @@ public interface ManageUserUseCase {
     User updateProfile(String id, UpdateProfileCommand command);
     User changeStatus(String id, UserStatus status);
     void delete(String id);
+    List<User> searchDrivers(String query, int limit);
 }

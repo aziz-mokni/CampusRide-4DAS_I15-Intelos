@@ -14,4 +14,6 @@ public interface UserRepositoryPort {
     boolean existsByPlateNumber(String plateNumber);
     boolean existsByPlateNumberExcludingVehicle(String plateNumber, String vehicleId);
     void deleteById(String id);
+    /** Conducteurs actifs (au moins un véhicule) dont le nom contient la requête. */
+    List<User> searchDrivers(String query, int limit);
 }

@@ -103,4 +103,13 @@ public class UserService implements ManageUserUseCase {
         identity.deleteAccount(user.getKeycloakId());
         users.deleteById(id);
     }
+
+    @Override
+    public List<User> searchDrivers(String query, int limit) {
+        String q = query == null ? "" : query.trim();
+        if (q.length() < 2) {
+            return List.of();
+        }
+        return users.searchDrivers(q, limit);
+    }
 }

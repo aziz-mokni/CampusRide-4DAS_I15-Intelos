@@ -2,6 +2,7 @@ package com.campusride.userauth.infrastructure.persistence;
 
 import com.campusride.userauth.application.port.out.UserRepositoryPort;
 import com.campusride.userauth.domain.model.User;
+import com.campusride.userauth.domain.model.UserStatus;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
@@ -74,5 +75,13 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     @Transactional
     public void deleteById(String id) {
         jpa.findById(id).ifPresent(jpa::delete);   // supprime aussi le profil et les véhicules (cascade)
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<User> searchDrivers(String query, int limit) {
+        String q = query.replace("%", "").replace("_", "");
+        return jpa.searchDrivers(q, UserStatus.ACTIVE, PageRequest.of(0, limit))
+                .stream().map(UserPersistenceMapper::toDomain).toList();
     }
 }

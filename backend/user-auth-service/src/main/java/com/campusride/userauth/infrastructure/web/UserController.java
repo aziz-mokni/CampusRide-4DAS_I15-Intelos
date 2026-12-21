@@ -59,6 +59,20 @@ public class UserController {
         return WebMapper.toResponse(userUseCase.getByKeycloakId(jwt.getSubject()));
     }
 
+    /** Recherche de conducteurs par nom, pour démarrer une conversation. */
+    @GetMapping("/search")
+    public List<UserSummaryResponse> searchDrivers(@RequestParam String q, @AuthenticationPrincipal Jwt jwt) {
+        return userUseCase.searchDrivers(q, 20).stream()
+                .filter(u -> !u.getKeycloakId().equals(jwt.getSubject()))
+                .map(WebMapper::toSummary).toList();
+    }
+
+    /** Nom d'un utilisateur à partir de son identifiant Keycloak (titres de conversation). */
+    @GetMapping("/by-keycloak/{sub}")
+    public UserSummaryResponse byKeycloakId(@PathVariable String sub) {
+        return WebMapper.toSummary(userUseCase.getByKeycloakId(sub));
+    }
+
     @GetMapping("/{id}")
     public UserResponse get(@PathVariable String id) {
         return WebMapper.toResponse(userUseCase.getById(id));

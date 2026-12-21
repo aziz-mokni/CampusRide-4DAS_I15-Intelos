@@ -17,13 +17,14 @@ import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angula
 import { RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import { lucideSendHorizontal } from '@ng-icons/lucide';
-import { firstValueFrom } from 'rxjs';
+import { catchError, firstValueFrom, of } from 'rxjs';
 
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardTextareaComponent } from '@/shared/components/textarea';
-import { API, MessageResponse } from '../../core/api.models';
+import { API, ConversationResponse, MessageResponse } from '../../core/api.models';
 import { Session } from '../../core/auth';
 import { FORM_HELPERS, V, applyProblem, clean, submittable } from '../../core/forms';
+import { People, fullName } from '../../core/people';
 
 const POLL_MS = 4_000;
 const MAX_MS = 60_000;
@@ -43,7 +44,7 @@ interface Bubble extends MessageResponse {
     <section aria-labelledby="chat-h" class="mx-auto flex h-[calc(100dvh-8rem)] max-w-3xl flex-col">
       <div class="mb-3 flex items-center gap-3">
         <a routerLink="/messages" class="text-muted-foreground text-sm hover:underline">← Messages</a>
-        <h1 id="chat-h" class="text-xl font-semibold tracking-tight">Conversation</h1>
+        <h1 id="chat-h" class="text-xl font-semibold tracking-tight">{{ title() }}</h1>
       </div>
 
       @if (fatal()) {
@@ -140,6 +141,8 @@ export class ConversationPage {
   protected readonly loaded = signal(false);
   protected readonly fatal = signal('');
   protected readonly pollError = signal('');
+  private readonly people = inject(People);
+  protected readonly title = signal('Conversation');
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
 
   private timer?: ReturnType<typeof setTimeout>;
@@ -162,8 +165,22 @@ export class ConversationPage {
       this.pending.set([]);
       this.loaded.set(false);
       this.fatal.set('');
+      this.loadTitle();
       this.poll(true);
     });
+  }
+
+  /** Title = the other participant's name. */
+  private async loadTitle(): Promise<void> {
+    const id = this.id();
+    this.title.set('Conversation');
+    const convs = await firstValueFrom(
+      this.http.get<ConversationResponse[]>(`${API}/conversations`).pipe(catchError(() => of([] as ConversationResponse[]))),
+    );
+    const other = convs.find((c) => c.id === id)?.participantIds.find((p) => p !== this.session.sub);
+    if (!other) return;
+    const user = await this.people.byKeycloakId(other);
+    if (user && id === this.id()) this.title.set(fullName(user));
   }
 
   private async poll(scrollToEnd = false): Promise<void> {

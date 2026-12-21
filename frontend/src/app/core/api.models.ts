@@ -29,6 +29,15 @@ export interface UserResponse {
   createdAt: string;
   driver: boolean;
   profile: Profile;
+  keycloakId: string; // Keycloak sub (meeting-service participants)
+}
+
+/** Public minimal view of a user (driver search, conversation titles). */
+export interface UserSummary {
+  id: string;
+  keycloakId: string;
+  firstName: string;
+  lastName: string;
 }
 
 export interface CreateUserRequest {
@@ -247,7 +256,7 @@ export interface NotificationResponse {
 // ---- meeting (MEETING) — participants are Keycloak subs ----
 export interface ConversationResponse {
   id: string;
-  tripId: string;
+  tripId: string | null; // null for a direct conversation
   participantIds: string[];
   messageCount: number;
 }

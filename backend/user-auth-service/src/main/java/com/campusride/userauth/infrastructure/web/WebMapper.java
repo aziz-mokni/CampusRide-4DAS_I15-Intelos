@@ -17,7 +17,12 @@ public final class WebMapper {
                         p.getUniversity(), p.getPhotoUrl(), p.getBio()),
                 u.getKeycloakId());
     }
-    
+
+    public static UserSummaryResponse toSummary(User u) {
+        Profile p = u.getProfile();
+        return new UserSummaryResponse(u.getId(), u.getKeycloakId(), p.getFirstName(), p.getLastName());
+    }
+
     public static VehicleResponse toResponse(Vehicle v) {
         return new VehicleResponse(v.getId(), v.getBrand(), v.getModel(), v.getColor(),
                 v.getPlateNumber(), v.getSeats());
