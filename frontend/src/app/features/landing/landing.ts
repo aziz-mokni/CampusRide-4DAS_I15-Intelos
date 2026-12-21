@@ -14,7 +14,10 @@ import { Session } from '../../core/auth';
       @if (session.authenticated) {
         <a z-button [zSize]="size" routerLink="/trips">Ouvrir l'application</a>
       } @else {
-        <button z-button [zSize]="size" type="button" (click)="session.login('/trips')">Se connecter</button>
+        <div class="flex flex-wrap items-center gap-3">
+          <button z-button [zSize]="size" type="button" (click)="session.login('/trips')">Se connecter</button>
+          <button z-button zType="outline" [zSize]="size" type="button" (click)="session.register('/trips')">Créer un compte</button>
+        </div>
       }
     </ng-template>
 
@@ -43,7 +46,6 @@ import { Session } from '../../core/auth';
           </p>
           <div class="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <ng-container *ngTemplateOutlet="cta; context: { size: 'lg' }" />
-            <p class="text-muted-foreground text-sm">Compte fourni par votre établissement.</p>
           </div>
         </div>
       </section>
@@ -104,8 +106,8 @@ import { Session } from '../../core/auth';
       <section aria-labelledby="account-title" class="mx-auto max-w-6xl px-5 pb-24">
         <div class="bg-foreground text-background flex flex-col gap-6 rounded-2xl p-8 md:flex-row md:items-center md:justify-between md:p-12">
           <div>
-            <h2 id="account-title" class="text-3xl font-medium tracking-tight">Pas d'inscription à faire.</h2>
-            <p class="mt-2 max-w-[46ch] opacity-75">Votre établissement crée votre compte. Connectez-vous avec l'adresse et le mot de passe qu'il vous a donnés.</p>
+            <h2 id="account-title" class="text-3xl font-medium tracking-tight">Inscription en une minute.</h2>
+            <p class="mt-2 max-w-[46ch] opacity-75">Créez votre compte avec votre adresse e-mail, complétez votre profil, et c'est parti.</p>
           </div>
           <ng-container *ngTemplateOutlet="cta; context: { size: 'lg' }" />
         </div>

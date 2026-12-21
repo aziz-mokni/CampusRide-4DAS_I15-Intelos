@@ -216,8 +216,9 @@
       <div class="cr-panel__social">
         <#nested "socialProviders">
       </div>
-      <p class="cr-help">Compte fourni par l'administration de votre établissement.</p>
-      <@loginFooter.content/>
+        <#if !realm.registrationAllowed>
+            <p class="cr-help">Compte fourni par l'administration de votre établissement.</p>
+        </#if>      <@loginFooter.content/>
     </div>
   </main>
 </div>

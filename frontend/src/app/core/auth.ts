@@ -54,6 +54,11 @@ export class Session {
     return this.kc.login({ redirectUri: location.origin + redirectPath });
   }
 
+  /** Page d'inscription Keycloak ; au retour, authGuard envoie vers /onboarding (profil USERS). */
+  register(redirectPath = '/trips'): Promise<void> {
+    return this.kc.register({ redirectUri: location.origin + redirectPath });
+  }
+
   logout(): Promise<void> {
     this.me.set(null);
     return this.kc.logout({ redirectUri: location.origin + '/' });
