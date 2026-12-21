@@ -14,9 +14,10 @@ public final class WebMapper {
         return new UserResponse(u.getId(), u.getEmail(), p.getFirstName(), p.getLastName(),
                 u.getRole(), u.getStatus(), u.getCreatedAt(), u.isDriver(),
                 new ProfileResponse(p.getFirstName(), p.getLastName(), p.getPhone(),
-                        p.getUniversity(), p.getPhotoUrl(), p.getBio()));
+                        p.getUniversity(), p.getPhotoUrl(), p.getBio()),
+                u.getKeycloakId());
     }
-
+    
     public static VehicleResponse toResponse(Vehicle v) {
         return new VehicleResponse(v.getId(), v.getBrand(), v.getModel(), v.getColor(),
                 v.getPlateNumber(), v.getSeats());

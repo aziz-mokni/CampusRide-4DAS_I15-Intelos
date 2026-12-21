@@ -6,4 +6,4 @@ import java.time.Instant;
 
 public record UserResponse(String id, String email, String firstName, String lastName,
                            Role role, UserStatus status, Instant createdAt,
-                           boolean driver, ProfileResponse profile) {}
+                           boolean driver, ProfileResponse profile, String keycloakId) {}
