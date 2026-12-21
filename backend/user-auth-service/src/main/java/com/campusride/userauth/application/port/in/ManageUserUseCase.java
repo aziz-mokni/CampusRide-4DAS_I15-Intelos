@@ -2,6 +2,7 @@ package com.campusride.userauth.application.port.in;
 
 import com.campusride.userauth.domain.model.User;
 import com.campusride.userauth.domain.model.UserStatus;
+
 import java.util.List;
 
 public interface ManageUserUseCase {
@@ -12,4 +13,5 @@ public interface ManageUserUseCase {
     long count();
     User updateProfile(String id, UpdateProfileCommand command);
     User changeStatus(String id, UserStatus status);
+    void delete(String id);
 }

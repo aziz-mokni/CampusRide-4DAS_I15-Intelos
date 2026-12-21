@@ -96,4 +96,11 @@ public class UserService implements ManageUserUseCase {
         }
         return saved;
     }
+
+    @Override
+    public void delete(String id) {
+        User user = getById(id);                 // 404 si inconnu
+        identity.deleteAccount(user.getKeycloakId());
+        users.deleteById(id);
+    }
 }

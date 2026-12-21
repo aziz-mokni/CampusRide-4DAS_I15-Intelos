@@ -74,6 +74,15 @@ public class UserController {
                         r.university(), r.photoUrl(), r.bio())));
     }
 
+    /** Supprime le compte (profil, véhicules et compte Keycloak) : le propriétaire ou un admin. */
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable String id,
+                                       Authentication auth, @AuthenticationPrincipal Jwt jwt) {
+        checkOwnerOrAdmin(id, auth, jwt);
+        userUseCase.delete(id);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/{id}/vehicles")
     public ResponseEntity<VehicleResponse> addVehicle(@PathVariable String id,
                                                       @Valid @RequestBody AddVehicleRequest r,

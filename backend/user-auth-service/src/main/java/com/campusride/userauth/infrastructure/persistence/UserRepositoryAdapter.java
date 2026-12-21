@@ -69,4 +69,10 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
     public boolean existsByPlateNumberExcludingVehicle(String plateNumber, String vehicleId) {
         return vehicles.existsByPlateNumberAndIdNot(plateNumber, vehicleId);
     }
+
+    @Override
+    @Transactional
+    public void deleteById(String id) {
+        jpa.findById(id).ifPresent(jpa::delete);   // supprime aussi le profil et les véhicules (cascade)
+    }
 }

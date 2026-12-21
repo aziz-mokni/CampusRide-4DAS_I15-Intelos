@@ -13,4 +13,5 @@ public interface UserRepositoryPort {
     boolean existsByEmail(String email);
     boolean existsByPlateNumber(String plateNumber);
     boolean existsByPlateNumberExcludingVehicle(String plateNumber, String vehicleId);
+    void deleteById(String id);
 }

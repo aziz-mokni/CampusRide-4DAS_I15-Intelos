@@ -62,9 +62,13 @@ public class KeycloakAdminClient implements IdentityProviderPort {
 
     @Override
     public void deleteAccount(String keycloakId) {
-        http.delete().uri("/admin/realms/{realm}/users/{id}", realm, keycloakId)
-                .headers(h -> h.setBearerAuth(adminToken()))
-                .retrieve().toBodilessEntity();
+        try {
+            http.delete().uri("/admin/realms/{realm}/users/{id}", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(adminToken()))
+                    .retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound e) {
+            // déjà absent de Keycloak : rien à faire
+        }
     }
 
     private String adminToken() {
