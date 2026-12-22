@@ -1,6 +1,7 @@
 package com.campusride.trip.application;
 
 import com.campusride.trip.application.usecase.CreateLocationUseCase;
+import com.campusride.trip.application.usecase.ListMyTripsUseCase;
 import com.campusride.trip.application.usecase.PublishTripUseCase;
 import com.campusride.trip.application.usecase.UpdateTripUseCase;
 import com.campusride.trip.domain.enums.TripStatus;
@@ -41,6 +42,7 @@ class TripUseCasesTest {
 
     private CreateLocationUseCase createLocationUseCase;
     private PublishTripUseCase publishTripUseCase;
+    private ListMyTripsUseCase listMyTripsUseCase;
     private UpdateTripUseCase updateTripUseCase;
 
     private final Location dep = Location.builder().id("loc-1").campus("ESPRIT").ville("Ariana").adresse("Ghazela").build();
@@ -50,6 +52,7 @@ class TripUseCasesTest {
     void setUp() {
         createLocationUseCase = new CreateLocationUseCase(locationRepository);
         publishTripUseCase = new PublishTripUseCase(tripRepository, locationRepository, driverDirectory);
+        listMyTripsUseCase = new ListMyTripsUseCase(tripRepository, driverDirectory);
         updateTripUseCase = new UpdateTripUseCase(tripRepository, locationRepository, eventPublisher, driverDirectory);
     }
 
@@ -180,6 +183,28 @@ class TripUseCasesTest {
 
         assertEquals(36.899, result.getLatitude());
         verify(locationRepository, never()).save(any());
+    }
+
+    @Test
+    void listMyTripsResolvesDriverIdAndDelegatesToRepository() {
+        Trip completed = Trip.builder().id("t-2").driverId("user-db-id").status(TripStatus.COMPLETED)
+                .departure(dep).arrival(arr).places(2).prix(BigDecimal.TEN).date(Instant.now()).build();
+        when(driverDirectory.resolveUserId("driver-1")).thenReturn("user-db-id");
+        when(tripRepository.searchByDriver("user-db-id", null, null, null, null, null, 0, 20))
+                .thenReturn(java.util.List.of(completed));
+
+        var result = listMyTripsUseCase.execute("driver-1", null, null, null, null, null, 0, 20);
+
+        assertEquals(1, result.size());
+        assertEquals(TripStatus.COMPLETED, result.get(0).getStatus());
+    }
+
+    @Test
+    void listMyTripsReturnsEmptyWhenUserProfileMissing() {
+        when(driverDirectory.resolveUserId("unknown")).thenReturn(null);
+
+        assertTrue(listMyTripsUseCase.execute("unknown", null, null, null, null, null, 0, 20).isEmpty());
+        verifyNoInteractions(tripRepository);
     }
 
     @Test

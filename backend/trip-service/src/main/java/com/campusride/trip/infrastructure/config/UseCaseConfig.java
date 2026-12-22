@@ -32,6 +32,11 @@ public class UseCaseConfig {
     }
 
     @Bean
+    ListMyTripsUseCase listMyTripsUseCase(TripRepository trips, DriverDirectory drivers) {
+        return new ListMyTripsUseCase(trips, drivers);
+    }
+
+    @Bean
     GetTripUseCase getTripUseCase(TripRepository trips) {
         return new GetTripUseCase(trips);
     }

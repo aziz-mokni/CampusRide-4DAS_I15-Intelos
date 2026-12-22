@@ -207,7 +207,7 @@ test('"Mes trajets (conducteur)" shows only driver1 trips', async ({ page }) => 
   await page.getByRole('link', { name: 'Mes trajets (conducteur)' }).click();
   await expect(page).toHaveURL(/mine=1/);
   await expect(tripLink(page, mine.id)).toBeVisible();
-  const all = (await gw(USERS.driver, 'GET', '/trips?size=100')).body as { id: string; driverId: string }[];
+  const all = (await gw(USERS.driver, 'GET', '/trips/mine?size=100')).body as { id: string; driverId: string }[];
   const driverIds = new Set(all.filter((t) => t.driverId === SEED.driverId).map((t) => t.id));
   const hrefs = await results(page).locator('a[href^="/trips/"]').evaluateAll((as) => as.map((a) => a.getAttribute('href')!.split('/')[2]));
   expect(hrefs.length).toBeGreaterThan(0);
@@ -369,8 +369,14 @@ test.describe('create /trips/new as driver1', () => {
   });
 });
 
-test('user without a vehicle sees the "ajouter un véhicule" alert, not the form', async ({ page }) => {
+test('user without a vehicle sees the form, and gets the "ajouter un véhicule" alert on submit (403)', async ({ page }) => {
   await login(page, USERS.passenger2, '/trips/new');
+  await page.getByRole('combobox', { name: /^Départ/ }).selectOption(runLocId);
+  await page.getByRole('combobox', { name: /^Arrivée/ }).selectOption(SEED.tunis);
+  await page.getByLabel(/Date et heure de départ/).fill(tunisLocal(new Date(Date.now() + 3 * DAY)));
+  await page.getByLabel(/Places proposées/).fill('2');
+  await page.getByLabel(/Prix par place/).fill('5');
+  await page.getByRole('button', { name: 'Publier le trajet' }).click();
   await expect(page.getByText('Vous ne pouvez pas encore proposer de trajet.')).toBeVisible();
   await expect(page.getByRole('link', { name: /Ajouter un véhicule/ })).toHaveAttribute('href', '/profile');
   await expect(page.getByRole('button', { name: 'Publier le trajet' })).toHaveCount(0);
