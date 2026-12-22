@@ -7,6 +7,35 @@ import java.time.Instant;
 public class Message {
     private String id;
     private String senderId;
+    @Builder.Default private MessageType type = MessageType.TEXT;
+    /** Contenu d'un message TEXT (null pour une photo ou une position). */
     private String text;
+    /** Identifiant de la photo (message IMAGE). */
+    private String attachmentId;
+    /** Position partagee (message LOCATION). */
+    private Double latitude;
+    private Double longitude;
     private Instant sentAt;
+    private Instant editedAt;
+    private boolean deleted;
+
+    /** Supprime le contenu pour tout le monde ("annuler l'envoi") ; la trace du message reste. */
+    public void markDeleted() {
+        this.deleted = true;
+        this.text = null;
+        this.attachmentId = null;
+        this.latitude = null;
+        this.longitude = null;
+    }
+
+    /** Court apercu (liste des conversations, notifications). */
+    public String preview() {
+        if (deleted) return "Message supprimé";
+        MessageType t = type == null ? MessageType.TEXT : type;
+        return switch (t) {
+            case IMAGE -> "Photo";
+            case LOCATION -> "Position partagée";
+            case TEXT -> text == null ? "" : (text.length() > 80 ? text.substring(0, 80) + "…" : text);
+        };
+    }
 }

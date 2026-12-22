@@ -20,6 +20,7 @@ export const TYPE_META: Record<NotificationType, { icon: string; label: string }
   REVIEW_PUBLISHED: { icon: 'lucideStar', label: 'Nouvel avis' },
   SANCTION_APPLIED: { icon: 'lucideShieldAlert', label: 'Sanction' },
   USER_REGISTERED: { icon: 'lucideUserPlus', label: 'Bienvenue' },
+  MESSAGE_RECEIVED: { icon: 'lucideMessageSquare', label: 'Nouveau message' },
 };
 
 const dateFmt = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'short', timeStyle: 'short' });

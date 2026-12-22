@@ -8,6 +8,13 @@ import java.time.Instant;
 public class MessageDocument {
     private String id;
     private String senderId;
+    /** TEXT / IMAGE / LOCATION ; absent des anciens messages (= TEXT). */
+    private String type;
     private String text;
+    private String attachmentId;
+    private Double latitude;
+    private Double longitude;
     private Instant sentAt;
+    private Instant editedAt;
+    private boolean deleted;
 }

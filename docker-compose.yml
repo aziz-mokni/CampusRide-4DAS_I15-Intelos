@@ -303,13 +303,14 @@ services:
     ports:
       - "8086:8086"
     environment:
-      <<: [*jvm, *eureka, *keycloak]
+      <<: [*jvm, *eureka, *rabbit, *keycloak]
       MONGODB_URI: "mongodb://meeting_svc:meeting_svc@mongo:27017/meeting_db?maxPoolSize=10&connectTimeoutMS=10000&serverSelectionTimeoutMS=10000"
     healthcheck:
       <<: *spring-health
       test: ["CMD", "curl", "-fsS", "http://localhost:8086/actuator/health"]
     depends_on:
       mongo: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
       discovery-server: { condition: service_healthy }
 
   # ─────────────── Gateway : démarre en DERNIER, une fois tous les services healthy ───────────────

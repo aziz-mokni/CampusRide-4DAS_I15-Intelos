@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
 import {
   lucideBan,
@@ -8,6 +8,7 @@ import {
   lucideCircleCheck,
   lucideCircleX,
   lucideCreditCard,
+  lucideMessageSquare,
   lucideShieldAlert,
   lucideStar,
   lucideTriangleAlert,
@@ -15,6 +16,7 @@ import {
 } from '@ng-icons/lucide';
 
 import { ZardButtonComponent } from '@/shared/components/button';
+import { NotificationResponse } from '../../core/api.models';
 import { NotificationsStore, TYPE_META, formatDate } from './notifications.store';
 
 export const TYPE_ICONS = {
@@ -23,6 +25,7 @@ export const TYPE_ICONS = {
   lucideCircleCheck,
   lucideCircleX,
   lucideCreditCard,
+  lucideMessageSquare,
   lucideShieldAlert,
   lucideStar,
   lucideTriangleAlert,
@@ -82,7 +85,7 @@ export const TYPE_ICONS = {
               <button
                 type="button"
                 class="hover:bg-muted focus-visible:bg-muted flex w-full gap-3 px-3 py-2 text-left outline-none"
-                (click)="store.markRead(n.id)"
+                (click)="open(n, pop)"
               >
                 <ng-icon [name]="meta[n.type].icon" aria-hidden="true" class="text-muted-foreground mt-0.5 shrink-0" />
                 <span class="min-w-0 flex-1">
@@ -126,6 +129,7 @@ export const TYPE_ICONS = {
 })
 export class NotificationBell {
   protected readonly store = inject(NotificationsStore);
+  private readonly router = inject(Router);
   protected readonly meta = TYPE_META;
   protected readonly fmt = formatDate;
   protected readonly latest = computed(() => this.store.items().slice(0, 8));
@@ -133,6 +137,15 @@ export class NotificationBell {
     const n = this.store.unreadCount();
     return `Notifications, ${n} non lue${n > 1 ? 's' : ''}` + (this.store.unavailable() ? ' (momentanément indisponibles)' : '');
   });
+
+  /** Marks the notification as read; a new-message notification also opens the messages. */
+  protected open(n: NotificationResponse, pop: HTMLElement): void {
+    this.store.markRead(n.id);
+    if (n.type === 'MESSAGE_RECEIVED') {
+      pop.hidePopover();
+      void this.router.navigateByUrl('/messages');
+    }
+  }
 
   constructor() {
     // Rendered by the shell only once the user is authenticated and has a profile.

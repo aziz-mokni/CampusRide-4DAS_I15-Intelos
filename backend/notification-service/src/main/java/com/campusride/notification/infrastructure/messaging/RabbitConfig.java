@@ -20,7 +20,8 @@ public class RabbitConfig {
             "booking.confirmed", "booking.rejected", "booking.cancelled",
             "payment.completed", "payment.failed",
             "trip.cancelled",
-            "review.published", "sanction.applied");
+            "review.published", "sanction.applied",
+            "message.received");
 
     @Bean
     public TopicExchange eventsExchange() {

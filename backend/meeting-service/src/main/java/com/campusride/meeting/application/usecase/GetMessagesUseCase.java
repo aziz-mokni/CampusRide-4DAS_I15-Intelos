@@ -22,6 +22,6 @@ public class GetMessagesUseCase {
         if (!c.isParticipant(userId)) {
             throw new ForbiddenOperationException("You are not a participant of this conversation");
         }
-        return c.getMessages();
+        return c.visibleMessages(userId);
     }
 }

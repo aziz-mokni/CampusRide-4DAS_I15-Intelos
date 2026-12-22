@@ -240,7 +240,8 @@ export type NotificationType =
   | 'PAYMENT_FAILED'
   | 'TRIP_CANCELLED'
   | 'REVIEW_PUBLISHED'
-  | 'SANCTION_APPLIED';
+  | 'SANCTION_APPLIED'
+  | 'MESSAGE_RECEIVED';
 export type NotificationStatus = 'PENDING' | 'SENT' | 'READ' | 'FAILED';
 
 export interface NotificationResponse {
@@ -254,15 +255,30 @@ export interface NotificationResponse {
 }
 
 // ---- meeting (MEETING) — participants are Keycloak subs ----
+export type MessageType = 'TEXT' | 'IMAGE' | 'LOCATION';
+
 export interface ConversationResponse {
   id: string;
   tripId: string | null; // null for a direct conversation
   participantIds: string[];
-  messageCount: number;
+  messageCount: number; // as seen by the current user
+  lastMessage: string | null; // short preview
+  lastMessageAt: string | null;
 }
 export interface MessageResponse {
   id: string;
   senderId: string;
-  text: string;
+  type: MessageType;
+  text: string | null; // TEXT only; null once deleted
+  attachmentId: string | null; // IMAGE
+  latitude: number | null; // LOCATION
+  longitude: number | null;
   sentAt: string;
+  editedAt: string | null;
+  deleted: boolean;
+}
+export interface AttachmentResponse {
+  id: string;
+  contentType: string;
+  size: number;
 }

@@ -83,6 +83,11 @@ public class HandleEventUseCase {
                 .userId(userId).type(type).channel(Channel.IN_APP)
                 .status(NotificationStatus.SENT).message(body).createdAt(Instant.now()).build());
 
+        // Un message de chat ne declenche pas d'e-mail : notification dans l'application uniquement.
+        if (type == NotificationType.MESSAGE_RECEIVED) {
+            return;
+        }
+
         // 2. e-mail : necessite les coordonnees du destinataire (appel synchrone a Utilisateurs)
         Notification email = notifications.save(Notification.builder()
                 .userId(userId).type(type).channel(Channel.EMAIL)

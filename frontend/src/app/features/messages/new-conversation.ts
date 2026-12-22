@@ -95,16 +95,10 @@ export class NewConversation {
     if (this.busyId()) return;
     this.busyId.set(u.id);
     try {
-      // POST /conversations does not dedupe: reuse an existing direct conversation first.
-      const convs = await firstValueFrom(this.http.get<ConversationResponse[]>(`${API}/conversations`));
-      const existing = convs.find(
-        (c) => !c.tripId && c.participantIds.length === 2 && c.participantIds.includes(u.keycloakId),
+      // One thread per person (like Messenger): the backend returns the existing conversation if there is one.
+      const conv = await firstValueFrom(
+        this.http.post<ConversationResponse>(`${API}/conversations`, { participantIds: [u.keycloakId] }),
       );
-      const conv =
-        existing ??
-        (await firstValueFrom(
-          this.http.post<ConversationResponse>(`${API}/conversations`, { participantIds: [u.keycloakId] }),
-        ));
       await this.router.navigate(['/messages', conv.id]);
     } catch (e) {
       this.toaster.error(applyProblem(e));

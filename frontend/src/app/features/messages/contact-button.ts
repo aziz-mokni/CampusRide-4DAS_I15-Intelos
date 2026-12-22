@@ -12,9 +12,9 @@ import { applyProblem } from '../../core/forms';
 import { Toaster } from '../../core/toast';
 
 /**
- * "Contact the driver" for a trip. meeting-service participants are Keycloak subs, but
- * trip.driverId is the internal USERS id and UserResponse does not expose the Keycloak id, so a
- * new conversation can only be created once the backend adds `keycloakId` to UserResponse.
+ * "Contact the driver" for a trip. There is one conversation per person (like Messenger): if you already
+ * talk with this driver, whatever the trip, the button opens that conversation instead of creating another.
+ * meeting-service participants are Keycloak subs; UserResponse exposes the driver's `keycloakId`.
  */
 @Component({
   selector: 'app-contact-button',
@@ -42,7 +42,7 @@ import { Toaster } from '../../core/toast';
             <ng-icon name="lucideMessageSquare" aria-hidden="true" /> Contacter le conducteur
           </button>
           <p id="contact-hint" class="text-muted-foreground mt-1 text-xs">
-            La messagerie avec le conducteur n’est pas encore disponible pour ce trajet.
+            La messagerie avec le conducteur n’est pas disponible pour le moment.
           </p>
         }
       }
@@ -68,20 +68,20 @@ export class ContactButton {
 
   private async resolve(trip: TripResponse): Promise<void> {
     this.state.set('loading');
-    // POST /conversations has no dedupe: always look for an existing one first.
-    const convs = await firstValueFrom(
-      this.http.get<ConversationResponse[]>(`${API}/conversations`).pipe(catchError(() => of(null))),
-    );
-    const existing = convs?.find((c) => c.tripId === trip.id);
+    const [convs, driver] = await Promise.all([
+      firstValueFrom(this.http.get<ConversationResponse[]>(`${API}/conversations`).pipe(catchError(() => of(null)))),
+      firstValueFrom(this.http.get<UserResponse>(`${API}/users/${trip.driverId}`).pipe(catchError(() => of(null)))),
+    ]);
+    this.driverSub = driver?.keycloakId ?? '';
+    const existing =
+      convs?.find((c) => c.tripId === trip.id) ??
+      (this.driverSub
+        ? convs?.find((c) => c.participantIds.length === 2 && c.participantIds.includes(this.driverSub))
+        : undefined);
     if (existing) {
       this.conversationId.set(existing.id);
       return this.state.set('open');
     }
-    const driver = await firstValueFrom(
-      this.http.get<UserResponse>(`${API}/users/${trip.driverId}`).pipe(catchError(() => of(null))),
-    );
-    // Not in the contract today; picked up automatically if the backend ever exposes it.
-    this.driverSub = (driver as (UserResponse & { keycloakId?: string }) | null)?.keycloakId ?? '';
     this.state.set(convs && this.driverSub ? 'create' : 'unavailable');
   }
 
@@ -89,6 +89,7 @@ export class ContactButton {
     if (this.busy() || !this.driverSub) return;
     this.busy.set(true);
     try {
+      // The backend returns the existing conversation with this driver if there is one.
       const c = await firstValueFrom(
         this.http.post<ConversationResponse>(`${API}/conversations`, {
           tripId: this.trip().id,

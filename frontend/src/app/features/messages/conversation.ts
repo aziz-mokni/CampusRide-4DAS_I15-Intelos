@@ -14,37 +14,82 @@ import {
   viewChild,
 } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideSendHorizontal } from '@ng-icons/lucide';
+import { lucideImage, lucideMapPin, lucidePencil, lucideSendHorizontal, lucideTrash2 } from '@ng-icons/lucide';
 import { catchError, firstValueFrom, of } from 'rxjs';
 
 import { ZardButtonComponent } from '@/shared/components/button';
+import { ZardDialogService } from '@/shared/components/dialog';
 import { ZardTextareaComponent } from '@/shared/components/textarea';
-import { API, ConversationResponse, MessageResponse } from '../../core/api.models';
+import {
+  API,
+  AttachmentResponse,
+  ConversationResponse,
+  MessageResponse,
+  MessageType,
+} from '../../core/api.models';
 import { Session } from '../../core/auth';
 import { FORM_HELPERS, V, applyProblem, clean, submittable } from '../../core/forms';
 import { People, fullName } from '../../core/people';
+import { Toaster } from '../../core/toast';
+import { confirmAction } from '../account/confirm';
+import { ChatImage } from './chat-image';
 
 const POLL_MS = 4_000;
 const MAX_MS = 60_000;
 const MAX_LEN = 2000;
+const MAX_UPLOAD = 5 * 1024 * 1024; // backend limit
+const MAX_SIDE = 1280; // photos are downscaled before upload
 const timeFmt = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'short', timeStyle: 'short' });
 
 interface Bubble extends MessageResponse {
   state?: 'sending' | 'failed';
 }
 
+/** Changes whenever a message is added, edited or deleted, so the poll re-renders on any of them. */
+const signature = (l: MessageResponse[]) => l.map((m) => `${m.id}:${m.editedAt ?? ''}:${m.deleted ? 'd' : ''}`).join('|');
+
+/** Re-encodes a photo as JPEG (max 1280 px) so it stays small; small files are sent untouched. */
+async function shrink(file: File): Promise<Blob> {
+  if (file.type === 'image/gif') return file; // would lose the animation
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  if (scale === 1 && file.size <= 1024 * 1024) {
+    bitmap.close();
+    return file;
+  }
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    bitmap.close();
+    return file;
+  }
+  ctx.fillStyle = '#fff'; // PNG transparency would turn black in a JPEG
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  const blob = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/jpeg', 0.82));
+  return blob ?? file;
+}
+
 @Component({
   selector: 'app-conversation-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, NgIcon, ZardButtonComponent, ZardTextareaComponent, FORM_HELPERS],
-  viewProviders: [provideIcons({ lucideSendHorizontal })],
+  imports: [ReactiveFormsModule, RouterLink, NgIcon, ZardButtonComponent, ZardTextareaComponent, FORM_HELPERS, ChatImage],
+  viewProviders: [provideIcons({ lucideSendHorizontal, lucideImage, lucideMapPin, lucidePencil, lucideTrash2 })],
   template: `
     <section aria-labelledby="chat-h" class="mx-auto flex h-[calc(100dvh-8rem)] max-w-3xl flex-col">
       <div class="mb-3 flex items-center gap-3">
         <a routerLink="/messages" class="text-muted-foreground text-sm hover:underline">← Messages</a>
-        <h1 id="chat-h" class="text-xl font-semibold tracking-tight">{{ title() }}</h1>
+        <h1 id="chat-h" class="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">{{ title() }}</h1>
+        @if (!fatal()) {
+          <button z-button zType="ghost" zSize="sm" type="button" (click)="removeConversation()">
+            <ng-icon name="lucideTrash2" aria-hidden="true" /> Supprimer la conversation
+          </button>
+        }
       </div>
 
       @if (fatal()) {
@@ -77,15 +122,66 @@ interface Bubble extends MessageResponse {
                 [class.ring-2]="m.state === 'failed'"
               >
                 <span class="sr-only">{{ mine ? 'Vous' : 'Participant' }} :</span>
-                <p class="break-words whitespace-pre-wrap">{{ m.text }}</p>
-                <p class="mt-1 text-[11px] opacity-75">
+                @if (m.deleted) {
+                  <p class="italic opacity-75">{{ mine ? 'Vous avez supprimé ce message.' : 'Ce message a été supprimé.' }}</p>
+                } @else if (editingId() === m.id) {
+                  <label [attr.for]="'edit-' + m.id" class="sr-only">Modifier le message</label>
+                  <textarea
+                    [id]="'edit-' + m.id"
+                    rows="2"
+                    [attr.maxlength]="maxLen"
+                    class="text-foreground bg-background w-full rounded-md border p-2"
+                    [value]="editText()"
+                    (input)="editText.set($any($event.target).value)"
+                    (keydown.escape)="cancelEdit()"
+                  ></textarea>
+                  <div class="mt-1 flex justify-end gap-2">
+                    <button type="button" class="underline" (click)="cancelEdit()">Annuler</button>
+                    <button type="button" class="font-semibold underline" (click)="saveEdit(m)">Enregistrer</button>
+                  </div>
+                } @else {
+                  @switch (m.type) {
+                    @case ('IMAGE') {
+                      @if (m.attachmentId) {
+                        <app-chat-image [conversationId]="id()" [attachmentId]="m.attachmentId" />
+                      }
+                    }
+                    @case ('LOCATION') {
+                      <a
+                        [href]="mapUrl(m)"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="flex items-center gap-2 underline"
+                      >
+                        <ng-icon name="lucideMapPin" aria-hidden="true" />
+                        <span>
+                          Position partagée<br />
+                          <span class="text-xs opacity-75">{{ m.latitude?.toFixed(5) }}, {{ m.longitude?.toFixed(5) }} · Ouvrir la carte</span>
+                        </span>
+                      </a>
+                    }
+                    @default {
+                      <p class="break-words whitespace-pre-wrap">{{ m.text }}</p>
+                    }
+                  }
+                }
+                <p class="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] opacity-75">
                   @switch (m.state) {
                     @case ('sending') { Envoi… }
                     @case ('failed') {
                       <span>Échec de l’envoi.</span>
                       <button type="button" class="ml-1 font-semibold underline" (click)="retry(m)">Réessayer</button>
                     }
-                    @default { <time [attr.datetime]="m.sentAt">{{ fmt(m.sentAt) }}</time> }
+                    @default {
+                      <time [attr.datetime]="m.sentAt">{{ fmt(m.sentAt) }}</time>
+                      @if (m.editedAt && !m.deleted) { <span>(modifié)</span> }
+                      @if (mine && !m.deleted && editingId() !== m.id && !m.id.startsWith('tmp-')) {
+                        @if (m.type === 'TEXT') {
+                          <button type="button" class="underline" (click)="startEdit(m)">Modifier</button>
+                        }
+                        <button type="button" class="underline" (click)="removeMessage(m)">Supprimer</button>
+                      }
+                    }
                   }
                 </p>
               </div>
@@ -109,6 +205,13 @@ interface Bubble extends MessageResponse {
               class="flex-1"
               (keydown.enter)="onEnter($event)"
             ></textarea>
+            <input #file type="file" accept="image/jpeg,image/png,image/gif,image/webp" class="hidden" (change)="onFile($event)" />
+            <button z-button zType="outline" type="button" aria-label="Envoyer une photo" [zDisabled]="busy()" (click)="file.click()">
+              <ng-icon name="lucideImage" aria-hidden="true" />
+            </button>
+            <button z-button zType="outline" type="button" aria-label="Partager ma position actuelle" [zDisabled]="busy()" (click)="shareLocation()">
+              <ng-icon name="lucideMapPin" aria-hidden="true" />
+            </button>
             <button z-button type="submit"><ng-icon name="lucideSendHorizontal" aria-hidden="true" /> Envoyer</button>
           </div>
           <div class="flex justify-between gap-2">
@@ -128,6 +231,9 @@ export class ConversationPage {
   protected readonly session = inject(Session);
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(ZardDialogService);
+  private readonly toaster = inject(Toaster);
   protected readonly maxLen = MAX_LEN;
   protected readonly fmt = (iso: string) => timeFmt.format(new Date(iso));
 
@@ -141,6 +247,9 @@ export class ConversationPage {
   protected readonly loaded = signal(false);
   protected readonly fatal = signal('');
   protected readonly pollError = signal('');
+  protected readonly editingId = signal('');
+  protected readonly editText = signal('');
+  protected readonly busy = signal(false);
   private readonly people = inject(People);
   protected readonly title = signal('Conversation');
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
@@ -163,6 +272,7 @@ export class ConversationPage {
       this.id();
       this.server.set([]);
       this.pending.set([]);
+      this.editingId.set('');
       this.loaded.set(false);
       this.fatal.set('');
       this.loadTitle();
@@ -189,8 +299,7 @@ export class ConversationPage {
     try {
       const list = await firstValueFrom(this.http.get<MessageResponse[]>(`${API}/conversations/${id}/messages`));
       if (id !== this.id()) return;
-      const prev = this.server();
-      if (list.length !== prev.length || list.at(-1)?.id !== prev.at(-1)?.id) {
+      if (signature(list) !== signature(this.server())) {
         this.keepPinned(scrollToEnd);
         this.server.set(list);
       }
@@ -219,14 +328,26 @@ export class ConversationPage {
     this.send();
   }
 
+  protected mapUrl(m: MessageResponse): string {
+    return `https://www.openstreetmap.org/?mlat=${m.latitude}&mlon=${m.longitude}#map=16/${m.latitude}/${m.longitude}`;
+  }
+
+  // ---- send: text ----
+
   protected send(): void {
     if (!submittable(this.form)) return;
     const { text } = clean(this.form.getRawValue());
     const bubble: Bubble = {
       id: `tmp-${++this.seq}`,
       senderId: this.session.sub,
+      type: 'TEXT',
       text,
+      attachmentId: null,
+      latitude: null,
+      longitude: null,
       sentAt: new Date().toISOString(),
+      editedAt: null,
+      deleted: false,
       state: 'sending',
     };
     this.keepPinned(true);
@@ -243,7 +364,7 @@ export class ConversationPage {
   private async post(b: Bubble): Promise<void> {
     const id = this.id();
     try {
-      const msg = await firstValueFrom(this.http.post<MessageResponse>(`${API}/conversations/${id}/messages`, { text: b.text }));
+      const msg = await firstValueFrom(this.http.post<MessageResponse>(`${API}/conversations/${id}/messages`, { type: 'TEXT', text: b.text }));
       if (id !== this.id()) return;
       this.pending.update((l) => l.filter((x) => x.id !== b.id));
       // A poll may already have fetched it.
@@ -255,6 +376,136 @@ export class ConversationPage {
 
   private setPending(id: string, state: Bubble['state']): void {
     this.pending.update((l) => l.map((x) => (x.id === id ? { ...x, state } : x)));
+  }
+
+  // ---- send: photo ----
+
+  protected async onFile(e: Event): Promise<void> {
+    const input = e.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = ''; // lets the same photo be picked again
+    if (!file || this.busy()) return;
+    if (!file.type.startsWith('image/')) return void this.toaster.error('Choisissez une image (JPEG, PNG, GIF ou WebP).');
+    const id = this.id();
+    this.busy.set(true);
+    try {
+      const blob = await shrink(file);
+      if (blob.size > MAX_UPLOAD) return void this.toaster.error('Cette photo est trop volumineuse (5 Mo maximum).');
+      const body = new FormData();
+      body.append('file', blob, file.name);
+      const att = await firstValueFrom(this.http.post<AttachmentResponse>(`${API}/conversations/${id}/attachments`, body));
+      await this.postRich(id, 'IMAGE', { attachmentId: att.id });
+    } catch (err) {
+      this.toaster.error(applyProblem(err));
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  // ---- send: current location ----
+
+  protected async shareLocation(): Promise<void> {
+    if (this.busy()) return;
+    if (!('geolocation' in navigator)) return void this.toaster.error('Votre navigateur ne permet pas la géolocalisation.');
+    const id = this.id();
+    this.busy.set(true);
+    try {
+      const pos = await new Promise<GeolocationPosition>((res, rej) =>
+        navigator.geolocation.getCurrentPosition(res, rej, { enableHighAccuracy: true, timeout: 10_000 }),
+      );
+      const ok = await confirmAction(
+        this.dialog,
+        'Partager votre position ?',
+        'Votre position actuelle sera envoyée dans cette conversation.',
+        'Envoyer',
+        false,
+      );
+      if (!ok) return;
+      await this.postRich(id, 'LOCATION', { latitude: pos.coords.latitude, longitude: pos.coords.longitude });
+    } catch (err) {
+      if (err instanceof GeolocationPositionError) {
+        this.toaster.error(
+          err.code === err.PERMISSION_DENIED
+            ? 'Autorisez la localisation dans votre navigateur pour partager votre position.'
+            : 'Position indisponible pour le moment. Réessayez.',
+        );
+      } else {
+        this.toaster.error(applyProblem(err));
+      }
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async postRich(
+    id: string,
+    type: MessageType,
+    extra: { attachmentId?: string; latitude?: number; longitude?: number },
+  ): Promise<void> {
+    const msg = await firstValueFrom(this.http.post<MessageResponse>(`${API}/conversations/${id}/messages`, { type, ...extra }));
+    if (id !== this.id()) return;
+    this.keepPinned(true);
+    this.server.update((l) => (l.some((x) => x.id === msg.id) ? l : [...l, msg]));
+  }
+
+  // ---- edit / delete a message ----
+
+  protected startEdit(m: MessageResponse): void {
+    this.editText.set(m.text ?? '');
+    this.editingId.set(m.id);
+  }
+
+  protected cancelEdit(): void {
+    this.editingId.set('');
+  }
+
+  protected async saveEdit(m: MessageResponse): Promise<void> {
+    const text = this.editText().trim();
+    if (!text) return void this.toaster.error('Le message ne peut pas être vide.');
+    if (text === m.text) return this.cancelEdit();
+    try {
+      const updated = await firstValueFrom(
+        this.http.put<MessageResponse>(`${API}/conversations/${this.id()}/messages/${m.id}`, { text }),
+      );
+      this.server.update((l) => l.map((x) => (x.id === updated.id ? updated : x)));
+      this.cancelEdit();
+    } catch (e) {
+      this.toaster.error(applyProblem(e));
+    }
+  }
+
+  protected async removeMessage(m: MessageResponse): Promise<void> {
+    const ok = await confirmAction(
+      this.dialog,
+      'Supprimer ce message ?',
+      'Il sera supprimé pour tous les participants de la conversation.',
+      'Supprimer',
+    );
+    if (!ok) return;
+    try {
+      await firstValueFrom(this.http.delete<void>(`${API}/conversations/${this.id()}/messages/${m.id}`));
+      this.server.update((l) =>
+        l.map((x) => (x.id === m.id ? { ...x, deleted: true, text: null, attachmentId: null, latitude: null, longitude: null } : x)),
+      );
+    } catch (e) {
+      this.toaster.error(applyProblem(e));
+    }
+  }
+
+  protected async removeConversation(): Promise<void> {
+    const ok = await confirmAction(
+      this.dialog,
+      'Supprimer la conversation ?',
+      'Elle disparaît de votre liste et l’historique est effacé pour vous. L’autre personne la conserve.',
+      'Supprimer',
+    );
+    if (!ok) return;
+    try {
+      await firstValueFrom(this.http.delete<void>(`${API}/conversations/${this.id()}`));
+      await this.router.navigate(['/messages']);
+    } catch (e) {
+      this.toaster.error(applyProblem(e));
+    }
   }
 
   /** Call before adding content: scrolls to the end after render if the user was already at the bottom. */
