@@ -70,7 +70,7 @@ public class ConversationController {
     }
 
     @GetMapping("/{id}/messages")
-    @Operation(summary = "Historique du chat (200, 401, 403, 404)")
+    @Operation(summary = "Historique du chat, marque les messages entrants comme lus et publie message.read (200, 401, 403, 404)")
     public List<MessageResponse> messages(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
         return getMessages.execute(id, jwt.getSubject()).stream().map(MessageResponse::from).toList();
     }

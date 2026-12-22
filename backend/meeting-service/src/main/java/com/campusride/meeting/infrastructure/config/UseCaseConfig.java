@@ -13,7 +13,7 @@ public class UseCaseConfig {
 
     @Bean CreateConversationUseCase createConversationUseCase(ConversationRepository r) { return new CreateConversationUseCase(r); }
     @Bean ListConversationsUseCase listConversationsUseCase(ConversationRepository r) { return new ListConversationsUseCase(r); }
-    @Bean GetMessagesUseCase getMessagesUseCase(ConversationRepository r) { return new GetMessagesUseCase(r); }
+    @Bean GetMessagesUseCase getMessagesUseCase(ConversationRepository r, MessageEventPublisher e) { return new GetMessagesUseCase(r, e); }
     @Bean SendMessageUseCase sendMessageUseCase(ConversationRepository r, AttachmentRepository a, MessageEventPublisher e) { return new SendMessageUseCase(r, a, e); }
     @Bean EditMessageUseCase editMessageUseCase(ConversationRepository r) { return new EditMessageUseCase(r); }
     @Bean DeleteMessageUseCase deleteMessageUseCase(ConversationRepository r) { return new DeleteMessageUseCase(r); }

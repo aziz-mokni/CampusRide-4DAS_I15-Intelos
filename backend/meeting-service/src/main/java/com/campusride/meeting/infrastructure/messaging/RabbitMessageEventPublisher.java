@@ -7,6 +7,7 @@ import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -24,6 +25,18 @@ public class RabbitMessageEventPublisher implements MessageEventPublisher {
         payload.put("conversationId", conversationId);
         payload.put("preview", preview);
         EventEnvelope event = new EventEnvelope(UUID.randomUUID().toString(), "message.received",
+                Instant.now().toString(), payload);
+        rabbit.convertAndSend(RabbitConfig.EXCHANGE, event.type(), event);
+    }
+
+    @Override
+    public void messagesRead(String senderId, String readerId, String conversationId, List<String> messageIds) {
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("userId", senderId);
+        payload.put("readerId", readerId);
+        payload.put("conversationId", conversationId);
+        payload.put("messageIds", messageIds);
+        EventEnvelope event = new EventEnvelope(UUID.randomUUID().toString(), "message.read",
                 Instant.now().toString(), payload);
         rabbit.convertAndSend(RabbitConfig.EXCHANGE, event.type(), event);
     }

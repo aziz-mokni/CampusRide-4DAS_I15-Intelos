@@ -98,6 +98,16 @@ public class Conversation {
         return messages.stream().filter(m -> cut == null || m.getSentAt().isAfter(cut)).toList();
     }
 
+    /** Marks incoming visible messages as read and returns only the messages changed by this call. */
+    public List<Message> markMessagesRead(String userId) {
+        if (!isParticipant(userId)) {
+            throw new ForbiddenOperationException("You are not a participant of this conversation");
+        }
+        return visibleMessages(userId).stream()
+                .filter(message -> message.markReadBy(userId))
+                .toList();
+    }
+
     /** Une conversation supprimee par l'utilisateur reapparait des qu'un nouveau message arrive. */
     public boolean isVisibleTo(String userId) {
         Instant cut = clearedAt == null ? null : clearedAt.get(userId);

@@ -48,7 +48,8 @@ interface Bubble extends MessageResponse {
 }
 
 /** Changes whenever a message is added, edited or deleted, so the poll re-renders on any of them. */
-const signature = (l: MessageResponse[]) => l.map((m) => `${m.id}:${m.editedAt ?? ''}:${m.deleted ? 'd' : ''}`).join('|');
+const signature = (l: MessageResponse[]) =>
+  l.map((m) => `${m.id}:${m.editedAt ?? ''}:${m.deleted ? 'd' : ''}:${m.readBy?.join(',') ?? ''}`).join('|');
 
 /** Re-encodes a photo as JPEG (max 1280 px) so it stays small; small files are sent untouched. */
 async function shrink(file: File): Promise<Blob> {
@@ -175,6 +176,7 @@ async function shrink(file: File): Promise<Blob> {
                     @default {
                       <time [attr.datetime]="m.sentAt">{{ fmt(m.sentAt) }}</time>
                       @if (m.editedAt && !m.deleted) { <span>(modifié)</span> }
+                      @if (isReadByAll(m) && !m.deleted) { <span>Lu</span> }
                       @if (mine && !m.deleted && editingId() !== m.id && !m.id.startsWith('tmp-')) {
                         @if (m.type === 'TEXT') {
                           <button type="button" class="underline" (click)="startEdit(m)">Modifier</button>
@@ -252,6 +254,7 @@ export class ConversationPage {
   protected readonly busy = signal(false);
   private readonly people = inject(People);
   protected readonly title = signal('Conversation');
+  private readonly participantIds = signal<string[]>([]);
   private readonly log = viewChild<ElementRef<HTMLElement>>('log');
 
   private timer?: ReturnType<typeof setTimeout>;
@@ -287,7 +290,9 @@ export class ConversationPage {
     const convs = await firstValueFrom(
       this.http.get<ConversationResponse[]>(`${API}/conversations`).pipe(catchError(() => of([] as ConversationResponse[]))),
     );
-    const other = convs.find((c) => c.id === id)?.participantIds.find((p) => p !== this.session.sub);
+    const participants = convs.find((c) => c.id === id)?.participantIds ?? [];
+    if (id === this.id()) this.participantIds.set(participants);
+    const other = participants.find((p) => p !== this.session.sub);
     if (!other) return;
     const user = await this.people.byKeycloakId(other);
     if (user && id === this.id()) this.title.set(fullName(user));
@@ -332,6 +337,12 @@ export class ConversationPage {
     return `https://www.openstreetmap.org/?mlat=${m.latitude}&mlon=${m.longitude}#map=16/${m.latitude}/${m.longitude}`;
   }
 
+  protected isReadByAll(message: MessageResponse): boolean {
+    if (message.senderId !== this.session.sub) return false;
+    const recipients = this.participantIds().filter((participant) => participant !== message.senderId);
+    return recipients.length > 0 && recipients.every((participant) => message.readBy?.includes(participant));
+  }
+
   // ---- send: text ----
 
   protected send(): void {
@@ -348,6 +359,7 @@ export class ConversationPage {
       sentAt: new Date().toISOString(),
       editedAt: null,
       deleted: false,
+      readBy: [],
       state: 'sending',
     };
     this.keepPinned(true);

@@ -2,6 +2,8 @@ package com.campusride.meeting.infrastructure.persistence;
 
 import lombok.*;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Message integre dans une conversation (pas de cle etrangere). */
 @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
@@ -17,4 +19,5 @@ public class MessageDocument {
     private Instant sentAt;
     private Instant editedAt;
     private boolean deleted;
+    @Builder.Default private List<String> readBy = new ArrayList<>();
 }

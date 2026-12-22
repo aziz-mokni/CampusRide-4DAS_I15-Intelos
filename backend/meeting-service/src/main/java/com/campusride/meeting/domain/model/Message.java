@@ -2,6 +2,8 @@ package com.campusride.meeting.domain.model;
 
 import lombok.*;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
 
 @Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor
 public class Message {
@@ -18,6 +20,14 @@ public class Message {
     private Instant sentAt;
     private Instant editedAt;
     private boolean deleted;
+    @Builder.Default private List<String> readBy = new ArrayList<>();
+
+    public boolean markReadBy(String userId) {
+        if (readBy == null) readBy = new ArrayList<>();
+        if (userId == null || userId.equals(senderId) || readBy.contains(userId)) return false;
+        readBy.add(userId);
+        return true;
+    }
 
     /** Supprime le contenu pour tout le monde ("annuler l'envoi") ; la trace du message reste. */
     public void markDeleted() {

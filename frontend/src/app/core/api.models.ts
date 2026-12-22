@@ -276,6 +276,7 @@ export interface MessageResponse {
   sentAt: string;
   editedAt: string | null;
   deleted: boolean;
+  readBy: string[];
 }
 export interface AttachmentResponse {
   id: string;

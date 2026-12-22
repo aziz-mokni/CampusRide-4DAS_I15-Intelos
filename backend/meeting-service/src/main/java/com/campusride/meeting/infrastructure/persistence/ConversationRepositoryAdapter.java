@@ -42,6 +42,7 @@ public class ConversationRepositoryAdapter implements ConversationRepository {
                         .text(m.getText()).attachmentId(m.getAttachmentId())
                         .latitude(m.getLatitude()).longitude(m.getLongitude())
                         .sentAt(m.getSentAt()).editedAt(m.getEditedAt()).deleted(m.isDeleted())
+                        .readBy(m.getReadBy() == null ? new ArrayList<>() : new ArrayList<>(m.getReadBy()))
                         .build())
                 .toList();
         return ConversationDocument.builder()
@@ -61,6 +62,7 @@ public class ConversationRepositoryAdapter implements ConversationRepository {
                         .text(m.getText()).attachmentId(m.getAttachmentId())
                         .latitude(m.getLatitude()).longitude(m.getLongitude())
                         .sentAt(m.getSentAt()).editedAt(m.getEditedAt()).deleted(m.isDeleted())
+                        .readBy(m.getReadBy() == null ? new ArrayList<>() : new ArrayList<>(m.getReadBy()))
                         .build())
                 .toList();
         return Conversation.builder()
