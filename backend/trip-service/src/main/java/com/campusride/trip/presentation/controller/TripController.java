@@ -1,6 +1,7 @@
 package com.campusride.trip.presentation.controller;
 
 import com.campusride.trip.application.usecase.*;
+import com.campusride.trip.domain.enums.TripStatus;
 import com.campusride.trip.domain.model.Location;
 import com.campusride.trip.domain.model.Trip;
 import com.campusride.trip.presentation.dto.*;
@@ -38,6 +39,7 @@ public class TripController {
     private final ListLocationsUseCase listLocations;
     private final PublishTripUseCase publishTrip;
     private final SearchTripsUseCase searchTrips;
+    private final ListMyTripsUseCase listMyTrips;
     private final GetTripUseCase getTrip;
     private final UpdateTripUseCase updateTrip;
 
@@ -88,6 +90,26 @@ public class TripController {
             throw new IllegalArgumentException("maxPrice must be 0 or greater");
         }
         return searchTrips.execute(from, to, date, maxPrice, page, size)
+                .stream()
+                .map(TripResponse::from)
+                .toList();
+    }
+
+    @GetMapping("/mine")
+    @Operation(summary = "Lister mes trajets en tant que conducteur, tous statuts confondus (200, 400, 401)")
+    public List<TripResponse> myTrips(
+            @AuthenticationPrincipal Jwt jwt,
+            @RequestParam(required = false) String from,
+            @RequestParam(required = false) String to,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(required = false) TripStatus status,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        if (maxPrice != null && maxPrice.compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalArgumentException("maxPrice must be 0 or greater");
+        }
+        return listMyTrips.execute(resolveDriverId(jwt), from, to, date, maxPrice, status, page, size)
                 .stream()
                 .map(TripResponse::from)
                 .toList();

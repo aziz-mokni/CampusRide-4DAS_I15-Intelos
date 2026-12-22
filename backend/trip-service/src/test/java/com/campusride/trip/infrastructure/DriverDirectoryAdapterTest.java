@@ -1,6 +1,7 @@
 package com.campusride.trip.infrastructure;
 
 import com.campusride.trip.domain.exception.DriverVerificationException;
+import com.campusride.trip.domain.exception.ForbiddenOperationException;
 import com.campusride.trip.infrastructure.client.DriverDirectoryAdapter;
 import com.campusride.trip.infrastructure.client.UserSummaryResponse;
 import com.campusride.trip.infrastructure.client.UsersClient;
@@ -52,7 +53,7 @@ class DriverDirectoryAdapterTest {
     void returnsInternalIdWhenDriverHasAtLeastOneVehicle() {
         when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
         // getCurrentUser() retourne l'id interne "user-db-id" (différent du keycloakId "driver-1")
-        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1"));
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1", "ACTIVE"));
         when(usersClient.getUserVehicles("user-db-id"))
                 .thenReturn(List.of(new VehicleResponse("v-1", "Renault", "Clio", "Noir", "123TU4567", 4)));
 
@@ -63,9 +64,22 @@ class DriverDirectoryAdapterTest {
     }
 
     @Test
+    void throwsForbiddenWhenDriverIsBlocked() {
+        when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1", "BLOCKED"));
+
+        DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, false);
+
+        ForbiddenOperationException ex = assertThrows(ForbiddenOperationException.class,
+                () -> adapter.resolveVerifiedDriverId("driver-1"));
+        assertEquals("Driver account is blocked", ex.getMessage());
+        verify(usersClient, never()).getUserVehicles(any());
+    }
+
+    @Test
     void returnsNullWhenDriverHasNoVehicle() {
         when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
-        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1"));
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1", "ACTIVE"));
         when(usersClient.getUserVehicles("user-db-id")).thenReturn(List.of());
 
         DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, false);
@@ -77,7 +91,7 @@ class DriverDirectoryAdapterTest {
     @Test
     void returnsNullOn404WithoutRetrying() {
         when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
-        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1"));
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1", "ACTIVE"));
         Request req = Request.create(Request.HttpMethod.GET, "/api/v1/users/user-db-id/vehicles",
                 Map.of(), null, StandardCharsets.UTF_8, new RequestTemplate());
         when(usersClient.getUserVehicles("user-db-id"))
@@ -118,7 +132,7 @@ class DriverDirectoryAdapterTest {
     @Test
     void resolveUserIdReturnsInternalIdWithoutCheckingVehicles() {
         when(circuitBreakerFactory.create("users")).thenReturn(passThroughBreaker());
-        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1"));
+        when(usersClient.getCurrentUser()).thenReturn(new UserSummaryResponse("user-db-id", "driver-1", "ACTIVE"));
 
         DriverDirectoryAdapter adapter = new DriverDirectoryAdapter(usersClient, circuitBreakerFactory, false);
 

@@ -59,10 +59,41 @@ public class TripRepositoryAdapter implements TripRepository {
 
     @Override
     public List<Trip> searchPublished(String from, String to, LocalDate date, BigDecimal maxPrice, int page, int size) {
-        Specification<TripEntity> spec = (root, query, cb) -> {
-            List<Predicate> predicates = new ArrayList<>();
-            predicates.add(cb.equal(root.get("status"), TripStatus.PUBLISHED));
+        return findWithSpec(
+                buildSearchSpec(from, to, date, maxPrice, null, TripStatus.PUBLISHED),
+                page, size, Sort.by("date").ascending());
+    }
 
+    @Override
+    public List<Trip> searchByDriver(String driverId, String from, String to, LocalDate date,
+                                     BigDecimal maxPrice, TripStatus status, int page, int size) {
+        if (driverId == null || driverId.isBlank()) {
+            return List.of();
+        }
+        return findWithSpec(
+                buildSearchSpec(from, to, date, maxPrice, driverId, status),
+                page, size, Sort.by("date").descending());
+    }
+
+    private List<Trip> findWithSpec(Specification<TripEntity> spec, int page, int size, Sort sort) {
+        int safePage = Math.max(page, 0);
+        int safeSize = Math.min(Math.max(size, 1), 100);
+        return tripRepository.findAll(spec, PageRequest.of(safePage, safeSize, sort))
+                .stream()
+                .map(TripEntity::toDomain)
+                .toList();
+    }
+
+    private Specification<TripEntity> buildSearchSpec(String from, String to, LocalDate date,
+                                                      BigDecimal maxPrice, String driverId, TripStatus status) {
+        return (root, query, cb) -> {
+            List<Predicate> predicates = new ArrayList<>();
+            if (status != null) {
+                predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (driverId != null && !driverId.isBlank()) {
+                predicates.add(cb.equal(root.get("driverId"), driverId));
+            }
             if (from != null && !from.isBlank()) {
                 String pattern = "%" + from.trim().toLowerCase() + "%";
                 var dep = root.get("departure");
@@ -92,13 +123,6 @@ public class TripRepositoryAdapter implements TripRepository {
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
-
-        int safePage = Math.max(page, 0);
-        int safeSize = Math.min(Math.max(size, 1), 100);
-        return tripRepository.findAll(spec, PageRequest.of(safePage, safeSize, Sort.by("date").ascending()))
-                .stream()
-                .map(TripEntity::toDomain)
-                .toList();
     }
 
     @Override

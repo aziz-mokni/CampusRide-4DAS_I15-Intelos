@@ -32,7 +32,7 @@ public class PublishTripUseCase {
 
         String driverId = drivers.resolveVerifiedDriverId(keycloakId);
         if (driverId == null) {
-            throw new ForbiddenOperationException("Driver must be active and have a registered vehicle");
+            throw new ForbiddenOperationException("Driver must have a registered vehicle");
         }
 
         if (departureId.equals(arrivalId)) {

@@ -1,6 +1,7 @@
 package com.campusride.trip.infrastructure.client;
 
 import com.campusride.trip.domain.exception.DriverVerificationException;
+import com.campusride.trip.domain.exception.ForbiddenOperationException;
 import com.campusride.trip.domain.port.DriverDirectory;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
@@ -34,26 +35,35 @@ public class DriverDirectoryAdapter implements DriverDirectory {
         this.mockEnabled = mockEnabled;
     }
 
+    private record VerificationResult(String driverId, boolean blocked) {}
+
     @Override
     public String resolveVerifiedDriverId(String keycloakId) {
-        return runProtected(keycloakId, () -> callWithRetry(keycloakId));
+        VerificationResult result = runProtected(
+                keycloakId,
+                () -> callWithRetry(keycloakId),
+                () -> new VerificationResult(keycloakId, false));
+        if (result.blocked()) {
+            throw new ForbiddenOperationException("Driver account is blocked");
+        }
+        return result.driverId();
     }
 
     @Override
     public String resolveUserId(String keycloakId) {
-        return runProtected(keycloakId, () -> fetchInternalUserId(keycloakId));
+        return runProtected(keycloakId, () -> fetchInternalUserId(keycloakId), () -> keycloakId);
     }
 
-    private String runProtected(String keycloakId, Supplier<String> action) {
+    private <T> T runProtected(String keycloakId, Supplier<T> action, Supplier<T> mockFallback) {
         if (mockEnabled) {
             log.warn("USERS mock mode enabled: skipping remote verification for driver {}", keycloakId);
-            return keycloakId;
+            return mockFallback.get();
         }
         CircuitBreaker circuitBreaker = circuitBreakerFactory.create("users");
         // Le coupe-circuit execute l'appel sur un autre thread : on y recopie le SecurityContext
         // pour que FeignConfig puisse transmettre le JWT (sinon USERS repond 401).
         SecurityContext context = SecurityContextHolder.getContext();
-        Supplier<String> withContext = () -> {
+        Supplier<T> withContext = () -> {
             SecurityContextHolder.setContext(context);
             try {
                 return action.get();
@@ -69,10 +79,9 @@ public class DriverDirectoryAdapter implements DriverDirectory {
                 });
     }
 
-    private String fetchInternalUserId(String keycloakId) {
+    private UserSummaryResponse fetchCurrentUser(String keycloakId) {
         try {
-            UserSummaryResponse me = usersClient.getCurrentUser();
-            return (me != null && me.id() != null) ? me.id() : keycloakId;
+            return usersClient.getCurrentUser();
         } catch (FeignException.NotFound e) {
             return null;
         } catch (RuntimeException e) {
@@ -81,22 +90,37 @@ public class DriverDirectoryAdapter implements DriverDirectory {
         }
     }
 
-    private String callWithRetry(String keycloakId) {
-        String internalId = fetchInternalUserId(keycloakId);
-        if (internalId == null) {
+    private String fetchInternalUserId(String keycloakId) {
+        UserSummaryResponse me = fetchCurrentUser(keycloakId);
+        if (me == null) {
             return null;
         }
+        return me.id() != null ? me.id() : keycloakId;
+    }
+
+    private VerificationResult callWithRetry(String keycloakId) {
+        UserSummaryResponse me = fetchCurrentUser(keycloakId);
+        if (me == null || me.id() == null) {
+            return new VerificationResult(null, false);
+        }
+        if (!me.isActive()) {
+            log.warn("Driver {} rejected: account status is {} (403)", me.id(), me.status());
+            return new VerificationResult(null, true);
+        }
+        String internalId = me.id();
 
         RuntimeException last = null;
         for (int attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
             try {
                 List<VehicleResponse> vehicles = usersClient.getUserVehicles(internalId);
                 if (vehicles == null || vehicles.isEmpty()) {
-                    return null; // conducteur sans véhicule → non éligible
+                    log.warn("Driver {} rejected: no registered vehicle (403)", internalId);
+                    return new VerificationResult(null, false); // conducteur sans véhicule → non éligible
                 }
-                return internalId;
+                log.info("Driver {} verified (status={}, vehicles={})", internalId, me.status(), vehicles.size());
+                return new VerificationResult(internalId, false);
             } catch (FeignException.NotFound | FeignException.Forbidden e) {
-                return null; // utilisateur inconnu ou interdit → non éligible
+                return new VerificationResult(null, false); // utilisateur inconnu ou interdit → non éligible
             } catch (RuntimeException e) {
                 last = e;
                 log.debug("Attempt {}/{} failed for driver {}: {}", attempt, MAX_ATTEMPTS, internalId, e.toString());

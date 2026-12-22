@@ -16,13 +16,18 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardBadgeComponent } from '@/shared/components/badge';
 import { ZardButtonComponent } from '@/shared/components/button';
-import { API, val, TripResponse } from '../../core/api.models';
-import { Session } from '../../core/auth';
+import { API, val, TripResponse, TripStatus } from '../../core/api.models';
 import { FORM_HELPERS, clean, submittable } from '../../core/forms';
 import { FIELD, STATUS, fmtDate, fmtPrice, linkBtn, place } from './trip-ui';
 
 const SIZE = 20;
-const MINE_SIZE = 100; // backend max; the driver filter is client-side
+const STATUS_FILTERS: { value: TripStatus | ''; label: string }[] = [
+  { value: '', label: 'Tous' },
+  { value: 'PUBLISHED', label: 'Publiés' },
+  { value: 'FULL', label: 'Complets' },
+  { value: 'COMPLETED', label: 'Terminés' },
+  { value: 'CANCELLED', label: 'Annulés' },
+];
 
 @Component({
   selector: 'app-trip-list',
@@ -35,7 +40,7 @@ const MINE_SIZE = 100; // backend max; the driver filter is client-side
     </div>
 
     <nav aria-label="Vue" class="mb-4 flex gap-1 border-b">
-      <a [routerLink]="[]" [queryParams]="{ mine: null, page: null }" queryParamsHandling="merge"
+      <a [routerLink]="[]" [queryParams]="{ mine: null, status: null, page: null }" queryParamsHandling="merge"
          [attr.aria-current]="mine() ? null : 'page'" [class]="tab(!mine())">Tous les trajets</a>
       <a [routerLink]="[]" [queryParams]="{ mine: 1, page: null }" queryParamsHandling="merge"
          [attr.aria-current]="mine() ? 'page' : null" [class]="tab(!!mine())">Mes trajets (conducteur)</a>
@@ -71,10 +76,13 @@ const MINE_SIZE = 100; // backend max; the driver filter is client-side
     </search>
 
     @if (mine()) {
-      <p class="text-muted-foreground mb-4 text-sm">
-        Seuls vos trajets encore publiés apparaissent ici : le service ne permet pas encore de lister les trajets complets,
-        annulés ou terminés d'un conducteur.
-      </p>
+      <nav aria-label="Filtrer par statut" class="mb-4 flex flex-wrap gap-1.5">
+        @for (s of statusFilters; track s.label) {
+          <a [routerLink]="[]" [queryParams]="{ status: s.value || null, page: null }" queryParamsHandling="merge"
+             [attr.aria-current]="(statusParam() ?? '') === s.value ? 'true' : null"
+             [class]="pill((statusParam() ?? '') === s.value)">{{ s.label }}</a>
+        }
+      </nav>
     }
 
     <section aria-labelledby="results-title" [attr.aria-busy]="trips.isLoading()">
@@ -125,14 +133,15 @@ export class TripList {
   readonly maxPrice = input<string>();
   readonly page = input<string>();
   readonly mine = input<string>();
+  readonly statusParam = input<string>(undefined, { alias: 'status' });
 
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
-  private readonly session = inject(Session);
   private readonly heading = viewChild.required<ElementRef<HTMLElement>>('heading');
 
   protected readonly field = FIELD;
   protected readonly status = STATUS;
+  protected readonly statusFilters = STATUS_FILTERS;
   protected readonly fmtDate = fmtDate;
   protected readonly fmtPrice = fmtPrice;
   protected readonly place = place;
@@ -146,26 +155,23 @@ export class TripList {
   });
 
   protected readonly pageNo = computed(() => Math.max(0, Number(this.page()) || 0));
-  private readonly size = computed(() => (this.mine() ? MINE_SIZE : SIZE));
 
   protected readonly trips = httpResource<TripResponse[]>(() => ({
-    url: `${API}/trips`,
+    url: this.mine() ? `${API}/trips/mine` : `${API}/trips`,
     params: clean({
       from: this.from() ?? '',
       to: this.to() ?? '',
       date: this.date() ?? '',
       maxPrice: this.maxPrice() ?? '',
+      status: this.mine() ? (this.statusParam() ?? '') : '',
       page: this.pageNo(),
-      size: this.size(),
+      size: SIZE,
     }),
   }));
 
-  protected readonly shown = computed(() => {
-    const all = val(this.trips) ?? [];
-    return this.mine() ? all.filter((t) => t.driverId === this.session.userId) : all;
-  });
+  protected readonly shown = computed(() => val(this.trips) ?? []);
   // The API returns a plain array with no total: a full page means there may be more.
-  protected readonly hasNext = computed(() => (val(this.trips)?.length ?? 0) === this.size());
+  protected readonly hasNext = computed(() => (val(this.trips)?.length ?? 0) === SIZE);
   protected readonly errorText = computed(() => {
     const e = this.trips.error() as { status?: number } | undefined;
     return e?.status === 0 ? 'Serveur injoignable.' : 'Réessayez dans un instant.';
@@ -189,10 +195,17 @@ export class TripList {
     return `-mb-px border-b-2 px-3 py-2 text-sm ${active ? 'border-primary font-medium' : 'text-muted-foreground border-transparent hover:text-foreground'}`;
   }
 
+  protected pill(active: boolean): string {
+    return `rounded-full border px-3 py-1 text-xs ${active ? 'bg-primary text-primary-foreground border-primary font-medium' : 'hover:bg-accent text-muted-foreground'}`;
+  }
+
   protected search(): void {
     if (!submittable(this.form)) return;
     const v = clean(this.form.getRawValue());
-    this.router.navigate([], { relativeTo: this.route, queryParams: { ...v, mine: this.mine() || null } });
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { ...v, mine: this.mine() || null, status: this.mine() ? this.statusParam() || null : null },
+    });
   }
 
   protected goPage(delta: number): void {

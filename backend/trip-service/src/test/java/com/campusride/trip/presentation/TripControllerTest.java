@@ -48,6 +48,8 @@ class TripControllerTest {
     @MockitoBean
     private SearchTripsUseCase searchTrips;
     @MockitoBean
+    private ListMyTripsUseCase listMyTrips;
+    @MockitoBean
     private GetTripUseCase getTrip;
     @MockitoBean
     private UpdateTripUseCase updateTrip;
@@ -140,6 +142,22 @@ class TripControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value("t-1"))
                 .andExpect(jsonPath("$[0].status").value("PUBLISHED"));
+    }
+
+    @Test
+    void myTripsReturns200AcrossStatuses() throws Exception {
+        Trip completed = Trip.builder()
+                .id("t-2").driverId("driver-42").departure(dep).arrival(arr)
+                .date(Instant.parse("2026-01-15T08:00:00Z")).places(2)
+                .prix(new BigDecimal("4.00")).status(TripStatus.COMPLETED).build();
+        when(listMyTrips.execute(eq("kc-sub"), isNull(), isNull(), isNull(), isNull(), isNull(), eq(0), eq(20)))
+                .thenReturn(List.of(completed));
+
+        mockMvc.perform(get("/api/v1/trips/mine")
+                        .with(jwt().jwt(j -> j.subject("kc-sub"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value("t-2"))
+                .andExpect(jsonPath("$[0].status").value("COMPLETED"));
     }
 
     @Test

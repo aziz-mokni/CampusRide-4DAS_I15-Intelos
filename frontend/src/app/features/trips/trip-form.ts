@@ -37,24 +37,44 @@ type Target = 'departureId' | 'arrivalId';
   `,
   template: `
     <div class="mx-auto max-w-xl">
+      <p class="mb-2">
+        <a [routerLink]="id() ? ['/trips', id()] : '/trips'" class="text-muted-foreground text-sm hover:underline">
+          {{ id() ? '← Retour au trajet' : '← Tous les trajets' }}
+        </a>
+      </p>
       <h1 #heading tabindex="-1" class="mb-4 text-2xl font-semibold tracking-tight outline-none">
         {{ id() ? 'Modifier le trajet' : 'Proposer un trajet' }}
       </h1>
 
-      @if (needsVehicle()) {
+      @if (blocked()) {
+        <div z-alert zType="destructive" zTitle="Votre compte est bloqué."
+             zDescription="Vous ne pouvez pas proposer de trajet tant que votre compte est bloqué."></div>
+        <div class="mt-4">
+          <a routerLink="/trips" [class]="linkBtn('outline')">Retour aux trajets</a>
+        </div>
+      } @else if (needsVehicle()) {
         <div z-alert zType="destructive" zTitle="Vous ne pouvez pas encore proposer de trajet."
              [zDescription]="vehicleHelp"></div>
         <ng-template #vehicleHelp>
-          Il faut un compte actif et un véhicule enregistré.
+          Vous n'avez pas de véhicule enregistré.
           <a routerLink="/profile" class="text-foreground font-medium underline">Ajouter un véhicule dans mon profil</a>
         </ng-template>
+        <div class="mt-4">
+          <a routerLink="/trips" [class]="linkBtn('outline')">Retour aux trajets</a>
+        </div>
       } @else if (id() && trip.isLoading()) {
         <p class="text-muted-foreground" role="status">Chargement du trajet…</p>
       } @else if (id() && trip.error()) {
         <div z-alert zType="destructive" zTitle="Trajet introuvable."></div>
+        <div class="mt-4">
+          <a routerLink="/trips" [class]="linkBtn('outline')">Retour aux trajets</a>
+        </div>
       } @else if (id() && !canEdit()) {
         <div z-alert zType="destructive" zTitle="Modification impossible."
              [zDescription]="closed() ? 'Ce trajet est annulé ou terminé.' : 'Seul le conducteur ou un administrateur peut modifier ce trajet.'"></div>
+        <div class="mt-4">
+          <a [routerLink]="['/trips', id()]" [class]="linkBtn('outline')">Retour au trajet</a>
+        </div>
       } @else {
         <form [formGroup]="form" (ngSubmit)="submit()" novalidate class="grid gap-4">
           <div>
@@ -174,8 +194,9 @@ export class TripForm implements OnInit {
   protected readonly minDate = toLocalInput(new Date().toISOString());
   protected readonly saving = signal(false);
   protected readonly savingLoc = signal(false);
-  /** Set when POST /trips answers 403 (not ACTIVE / no vehicle). */
+  /** Set when POST /trips answers 403 (blocked account or no vehicle). */
   private readonly forbidden = signal(false);
+  private readonly blockedError = signal(false);
   private locTarget: Target = 'departureId';
   /** Form value as loaded, to PATCH only what changed. */
   private original: ReturnType<typeof this.form.getRawValue> | null = null;
@@ -211,7 +232,8 @@ export class TripForm implements OnInit {
     const t = val(this.trip);
     return !!t && !this.closed() && (t.driverId === this.session.userId || this.session.isAdmin());
   });
-  protected readonly needsVehicle = computed(() => !this.id() && (this.forbidden() || !this.session.me()?.driver));
+  protected readonly blocked = computed(() => !this.id() && this.blockedError());
+  protected readonly needsVehicle = computed(() => !this.id() && !this.blocked() && this.forbidden());
 
   constructor() {
     effect(() => {
@@ -284,7 +306,9 @@ export class TripForm implements OnInit {
   private fail(e: unknown): void {
     this.saving.set(false);
     if (e instanceof HttpErrorResponse && e.status === 403 && !this.id()) {
-      this.forbidden.set(true);
+      const detail = typeof e.error?.detail === 'string' ? e.error.detail.toLowerCase() : '';
+      if (detail.includes('blocked')) this.blockedError.set(true);
+      else this.forbidden.set(true);
       return;
     }
     if (e instanceof HttpErrorResponse && e.status === 409) {
