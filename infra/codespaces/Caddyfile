@@ -1,0 +1,20 @@
+:4200 {
+	encode zstd gzip
+
+	@keycloakAdmin path /auth/admin*
+	respond @keycloakAdmin "Not Found" 404
+
+	handle /api/* {
+		reverse_proxy api-gateway:8080
+	}
+
+	handle /auth/* {
+		reverse_proxy keycloak:8080
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}

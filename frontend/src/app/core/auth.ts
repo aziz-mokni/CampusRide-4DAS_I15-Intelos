@@ -7,8 +7,12 @@ import { firstValueFrom } from 'rxjs';
 
 import { API, UserResponse } from './api.models';
 
+const keycloakUrl = location.hostname.endsWith('.app.github.dev')
+  ? `${location.origin}/auth`
+  : 'http://localhost:8180';
+
 export const KEYCLOAK_CONFIG = {
-  url: 'http://localhost:8180',
+  url: keycloakUrl,
   realm: 'covoiturage',
   clientId: 'campusride-api',
 };

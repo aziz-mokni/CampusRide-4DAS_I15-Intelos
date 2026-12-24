@@ -37,6 +37,18 @@ Socle commun (développé par toute l'équipe) : `api-gateway` (8080), `discover
 
 Spring Boot · Spring Cloud OpenFeign · Resilience4j · OpenAPI / Swagger · PostgreSQL · MongoDB · RabbitMQ · Keycloak (JWT) · Docker / Docker Compose · Angular · Clean Architecture.
 
+## Démo publique gratuite avec GitHub Codespaces
+
+Pour une démonstration temporaire sans carte bancaire ni domaine, le dépôt inclut une configuration Codespaces. Le quota d'un compte GitHub personnel gratuit comprend jusqu'à 120 heures de calcul et 15 Go de stockage par mois; le Codespace s'arrête après inactivité et le lien public n'est disponible que lorsqu'il tourne. Une machine 4 cœurs utilise le quota plus vite, mais est préférable pour lancer tous les microservices.
+
+1. Sur GitHub, ouvrir le dépôt, choisir **Code → Codespaces → Create codespace** et sélectionner une machine 4 cœurs si elle est proposée.
+2. Dans le terminal du Codespace, lancer `bash scripts/start-codespaces.sh`. Le script compile le frontend, construit les services Docker séquentiellement et demande un mot de passe admin Keycloak unique; le secret reste dans `.env.codespaces`, ignoré par Git.
+3. Dans l'onglet **Ports**, rendre **4200 Public** pour le jury et laisser **8180 Private**. Ne rendez aucun autre port public.
+4. Ouvrir le lien du port 8180 (connexion GitHub requise) puis ` /auth/admin/`. Dans le realm `covoiturage`, client `campusride-api`, remplacer les URL de redirection et l'origine Web par les valeurs imprimées par le script.
+5. Partager le lien du port 4200. Arrêter le Codespace après la présentation pour préserver le quota.
+
+Le proxy public bloque `/auth/admin`; le port Keycloak direct reste privé dans Codespaces. La base, RabbitMQ et les microservices ne sont pas publiés. Le volume Keycloak persiste dans ce Codespace, mais ce n'est pas un hébergement permanent ni une sauvegarde.
+
 ## Structure du dépôt
 
 ```text

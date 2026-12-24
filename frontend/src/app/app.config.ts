@@ -27,7 +27,7 @@ export const appConfig: ApplicationConfig = {
       initOptions: {
         onLoad: 'check-sso',
         pkceMethod: 'S256',
-        silentCheckSsoRedirectUri: location.origin + '/silent-check-sso.html',
+        checkLoginIframe: false,
       },
       features: [withAutoRefreshToken({ onInactivityTimeout: 'logout', sessionTimeout: 1_800_000 })],
       providers: [AutoRefreshTokenService, UserActivityService],

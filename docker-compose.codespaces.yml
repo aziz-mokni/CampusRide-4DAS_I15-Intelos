@@ -1,0 +1,67 @@
+services:
+  postgres:
+    ports: !reset []
+
+  mongo:
+    ports: !reset []
+
+  rabbitmq:
+    ports: !reset []
+
+  keycloak:
+    environment:
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?Set a unique Keycloak admin password}
+      KC_HOSTNAME: ${KEYCLOAK_PUBLIC_URL:?Run scripts/start-codespaces.sh}
+      KC_HOSTNAME_ADMIN: ${KEYCLOAK_ADMIN_URL:?Run scripts/start-codespaces.sh}
+      KC_HTTP_ENABLED: "true"
+      KC_HTTP_RELATIVE_PATH: /auth
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+
+  mailpit:
+    ports: !reset []
+
+  discovery-server:
+    ports: !reset []
+
+  user-auth-service:
+    ports: !reset []
+
+  trip-service:
+    ports: !reset []
+
+  booking-service:
+    ports: !reset []
+
+  reputation-service:
+    ports: !reset []
+
+  notification-service:
+    ports: !reset []
+
+  meeting-service:
+    ports: !reset []
+
+  api-gateway:
+    ports: !reset []
+
+  pgadmin:
+    ports: !reset []
+
+  campusride-web:
+    image: caddy:2-alpine
+    container_name: campusride-web
+    restart: unless-stopped
+    ports:
+      - "4200:4200"
+    volumes:
+      - ./frontend/dist/campusride/browser:/srv:ro
+      - ./infra/codespaces/Caddyfile:/etc/caddy/Caddyfile:ro
+    depends_on:
+      api-gateway:
+        condition: service_healthy
+
+volumes:
+  keycloak_data:

@@ -3,7 +3,7 @@
 # Arrêter :  docker compose down            (ajouter -v pour effacer aussi les données)
 #
 # Entrée unique : la Gateway http://localhost:8080 (JWT Keycloak obligatoire)
-# Eureka http://localhost:8761 · Console H2 (notifications) http://localhost:8085/h2-console · Keycloak http://localhost:8180 (admin/admin)
+# Eureka http://localhost:8761 · Console H2 (notifications) http://localhost:8085/h2-console · Keycloak http://localhost:8180
 # RabbitMQ http://localhost:15672 (guest/guest) · Mailpit http://localhost:8025 · pgAdmin http://localhost:5050
 #
 # Bases partagées : UN PostgreSQL (localhost:5433) et UN MongoDB (localhost:27018) pour toute la plateforme.
@@ -62,8 +62,8 @@ x-rabbit: &rabbit
   RABBITMQ_PORT: 5672
 
 x-keycloak: &keycloak
-  # jwk-set-uri (et non issuer-uri) : les jetons portent l'issuer localhost:8180 alors qu'ici Keycloak s'appelle keycloak:8080
-  KEYCLOAK_JWK_URI: http://keycloak:8080/realms/covoiturage/protocol/openid-connect/certs
+  # Keep the JWK fetch on the Docker network even when the public Keycloak URL differs.
+  KEYCLOAK_JWK_URI: ${KEYCLOAK_INTERNAL_BASE_URL:-http://keycloak:8080}/realms/covoiturage/protocol/openid-connect/certs
 
 # Pool réduit (3 services sur un seul PostgreSQL) et attente bornée d'une connexion
 x-postgres-client: &postgres-client
@@ -135,8 +135,8 @@ services:
     container_name: campusride-keycloak
     command: start-dev --import-realm
     environment:
-      KC_BOOTSTRAP_ADMIN_USERNAME: admin
-      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
       KC_HEALTH_ENABLED: "true"   # /health/ready sur le port de management 9000
     ports:
       - "8180:8080"
@@ -190,9 +190,9 @@ services:
       DB_NAME: campusride_users
       DB_USERNAME: users_svc
       DB_PASSWORD: users_svc
-      KEYCLOAK_URL: http://keycloak:8080   # API admin : création des comptes
-      KEYCLOAK_ADMIN_USERNAME: admin
-      KEYCLOAK_ADMIN_PASSWORD: admin
+      KEYCLOAK_URL: ${KEYCLOAK_INTERNAL_BASE_URL:-http://keycloak:8080}   # API admin : création des comptes
+      KEYCLOAK_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin}
     healthcheck:
       <<: *spring-health
       test: ["CMD", "curl", "-fsS", "http://localhost:8081/actuator/health"]
@@ -279,7 +279,7 @@ services:
     environment:
       <<: [*jvm, *eureka, *rabbit, *keycloak]
       H2_URL: jdbc:h2:file:/app/data/notification_db;AUTO_SERVER=TRUE
-      KEYCLOAK_TOKEN_URI: http://keycloak:8080/realms/covoiturage/protocol/openid-connect/token
+      KEYCLOAK_TOKEN_URI: ${KEYCLOAK_INTERNAL_BASE_URL:-http://keycloak:8080}/realms/covoiturage/protocol/openid-connect/token
       MAIL_ENABLED: "true"
       MAIL_HOST: mailpit
       MAIL_PORT: 1025
