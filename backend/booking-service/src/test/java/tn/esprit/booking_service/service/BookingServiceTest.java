@@ -5,6 +5,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import tn.esprit.booking_service.client.StripeClient;
 import tn.esprit.booking_service.client.TripClient;
 import tn.esprit.booking_service.client.UserClient;
 import tn.esprit.booking_service.client.UserClient.CurrentUser;
@@ -38,6 +39,7 @@ class BookingServiceTest {
     @Mock RefundRepository refundRepository;
     @Mock TripClient tripClient;
     @Mock UserClient userClient;
+    @Mock StripeClient stripe;
     @Mock BookingEventPublisher eventPublisher;
 
     @InjectMocks BookingService bookingService;
@@ -79,8 +81,11 @@ class BookingServiceTest {
         assertThrows(NotFoundException.class, () -> bookingService.cancel("b-1"));
         assertThrows(NotFoundException.class, () -> bookingService.pay("b-1", PaymentMethod.CASH));
         assertThrows(NotFoundException.class, () -> bookingService.getPayment("b-1"));
+        var card = new CardPaymentService(bookingService, paymentRepository, eventPublisher, stripe);
+        assertThrows(NotFoundException.class, () -> card.checkout("b-1"));
+        assertThrows(NotFoundException.class, () -> card.confirm("b-1", "cs_1"));
 
         assertEquals(BookingStatus.CONFIRMED, other.getStatus());
-        verifyNoInteractions(paymentRepository, eventPublisher);
+        verifyNoInteractions(paymentRepository, eventPublisher, stripe);
     }
 }

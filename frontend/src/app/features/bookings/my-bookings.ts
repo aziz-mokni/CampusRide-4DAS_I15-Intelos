@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { provideIcons } from '@ng-icons/core';
 import { lucideTicket } from '@ng-icons/lucide';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
@@ -217,7 +217,23 @@ export class MyBookings {
   });
 
   constructor() {
-    this.load();
+    const query = inject(ActivatedRoute).snapshot.queryParamMap;
+    const bookingId = query.get('paid');
+    const sessionId = query.get('session_id');
+    if (!bookingId || !sessionId) {
+      this.load();
+      return;
+    }
+    this.http.post<Payment>(`${API}/bookings/${bookingId}/payment/confirm`, null, { params: { sessionId } }).subscribe({
+      next: () => {
+        this.toaster.success('Paiement par carte confirm\u00e9.');
+        this.load();
+      },
+      error: (e) => {
+        this.toaster.error(applyProblem(e));
+        this.load();
+      },
+    });
   }
 
   protected load(): void {
@@ -296,6 +312,16 @@ export class MyBookings {
       return;
     }
     this.busy.set(true);
+    if (this.payForm.getRawValue().method === 'CARD') {
+      this.http.post<{ url: string }>(`${API}/bookings/${r.b.id}/payment/checkout`, null).subscribe({
+        next: ({ url }) => window.location.assign(url),
+        error: (e) => {
+          this.busy.set(false);
+          this.toaster.error(applyProblem(e));
+        },
+      });
+      return;
+    }
     this.http.post<Payment>(`${API}/bookings/${r.b.id}/payment`, clean(this.payForm.getRawValue())).subscribe({
       next: (p) => {
         this.busy.set(false);

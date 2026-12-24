@@ -243,6 +243,7 @@ services:
       TRIPS_URL: http://trip-service:8082
       FAKE_USERS_ENABLED: "false"     # vrai user-auth-service
       USERS_URL: http://user-auth-service:8081
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
     healthcheck:
       <<: *spring-health
       test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]

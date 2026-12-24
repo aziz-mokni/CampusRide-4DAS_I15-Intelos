@@ -113,6 +113,9 @@ public class BookingService {
 
     @Transactional
     public Payment pay(String id, PaymentMethod method) {
+        if (method == PaymentMethod.CARD) {
+            throw new ConflictException("Le paiement par carte passe par Stripe");
+        }
         Booking booking = findOwned(id);
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new ConflictException("La réservation doit être CONFIRMED pour être payée");

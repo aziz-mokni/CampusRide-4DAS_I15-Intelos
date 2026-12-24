@@ -50,6 +50,7 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 |---|---|---|---|
 | Frontend | Keycloak | connexion, inscription, renouvellement du jeton | non |
 | Frontend | OpenStreetMap, Nominatim, OSRM | carte, adresse, itinéraire | non |
+| Réservations | Stripe | payer par carte, puis confirmer le paiement | non |
 | Utilisateurs | Keycloak (admin) | un admin crée un compte ; suppression d'un compte | oui |
 | Notifications | Keycloak (jeton de service) | avant `GET /users/{id}` | oui |
 | Notifications | SMTP (Mailpit) | e-mail | oui |
