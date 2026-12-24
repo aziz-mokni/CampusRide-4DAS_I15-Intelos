@@ -24,6 +24,7 @@ public class TemplateSeeder implements CommandLineRunner {
             new Template("PAYMENT_COMPLETED", "Paiement recu", "Le paiement de la reservation {{bookingId}} a bien ete effectue."),
             new Template("PAYMENT_FAILED", "Paiement echoue", "Le paiement de la reservation {{bookingId}} a echoue. Veuillez reessayer."),
             new Template("TRIP_CANCELLED", "Trajet annule", "Le conducteur a annule le trajet {{tripId}}."),
+            new Template("TRIP_COMPLETED", "Trajet termine", "Le trajet {{tripId}} est termine."),
             new Template("REVIEW_PUBLISHED", "Nouvel avis recu", "Vous avez recu un nouvel avis sur le trajet {{tripId}}."),
             new Template("SANCTION_APPLIED", "Sanction appliquee", "Une sanction ({{type}}) a ete appliquee a votre compte."),
             new Template("MESSAGE_RECEIVED", "Nouveau message", "Nouveau message : {{preview}}")

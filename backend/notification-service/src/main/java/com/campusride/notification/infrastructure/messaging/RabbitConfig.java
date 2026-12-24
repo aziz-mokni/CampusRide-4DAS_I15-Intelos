@@ -19,7 +19,7 @@ public class RabbitConfig {
             "user.registered",
             "booking.confirmed", "booking.rejected", "booking.cancelled",
             "payment.completed", "payment.failed",
-            "trip.cancelled",
+            "trip.cancelled", "trip.completed",
             "review.published", "sanction.applied",
             "message.received");
 

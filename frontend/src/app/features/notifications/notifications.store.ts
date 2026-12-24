@@ -17,6 +17,7 @@ export const TYPE_META: Record<NotificationType, { icon: string; label: string }
   PAYMENT_COMPLETED: { icon: 'lucideCreditCard', label: 'Paiement effectué' },
   PAYMENT_FAILED: { icon: 'lucideTriangleAlert', label: 'Paiement échoué' },
   TRIP_CANCELLED: { icon: 'lucideCarFront', label: 'Trajet annulé' },
+  TRIP_COMPLETED: { icon: 'lucideCircleCheck', label: 'Trajet terminé' },
   REVIEW_PUBLISHED: { icon: 'lucideStar', label: 'Nouvel avis' },
   SANCTION_APPLIED: { icon: 'lucideShieldAlert', label: 'Sanction' },
   USER_REGISTERED: { icon: 'lucideUserPlus', label: 'Bienvenue' },

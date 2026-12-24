@@ -39,7 +39,8 @@ public class RabbitTripEventPublisher implements TripEventPublisher {
     public void publishTripCancelled(String tripId, String driverId) {
         publish("trip.cancelled", Map.of(
                 "tripId", tripId,
-                "driverId", driverId
+                "driverId", driverId,
+                "userId", driverId
         ));
     }
 
@@ -47,7 +48,8 @@ public class RabbitTripEventPublisher implements TripEventPublisher {
     public void publishTripCompleted(String tripId, String driverId) {
         publish("trip.completed", Map.of(
                 "tripId", tripId,
-                "driverId", driverId
+                "driverId", driverId,
+                "userId", driverId
         ));
     }
 
