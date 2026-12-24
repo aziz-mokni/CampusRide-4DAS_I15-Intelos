@@ -15,6 +15,7 @@ import {
 import { provideZard } from '@/shared/core/provider/providezard';
 import { routes } from './app.routes';
 import { KEYCLOAK_CONFIG } from './core/auth';
+import { callTrace } from './core/call-trace';
 
 // Bearer token only on our own API calls (proxied to the gateway), never on third-party URLs (map tiles).
 const apiOnly = createInterceptorCondition<IncludeBearerTokenCondition>({ urlPattern: /^\/api\//i });
@@ -33,7 +34,7 @@ export const appConfig: ApplicationConfig = {
       providers: [AutoRefreshTokenService, UserActivityService],
     }),
     { provide: INCLUDE_BEARER_TOKEN_INTERCEPTOR_CONFIG, useValue: [apiOnly] },
-    provideHttpClient(withInterceptors([includeBearerTokenInterceptor])),
+    provideHttpClient(withInterceptors([callTrace, includeBearerTokenInterceptor])),
     provideRouter(routes, withComponentInputBinding()),
     provideZard(),
   ],

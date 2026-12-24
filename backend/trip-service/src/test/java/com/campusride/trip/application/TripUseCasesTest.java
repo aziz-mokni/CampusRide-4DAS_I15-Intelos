@@ -160,6 +160,15 @@ class TripUseCasesTest {
     }
 
     @Test
+    void createLocationStoresMissingCampusAsEmpty() {
+        when(locationRepository.findByCampusIgnoreCaseAndVilleIgnoreCaseAndAdresseIgnoreCase("", "Tunis", "Centre Urbain"))
+                .thenReturn(Optional.empty());
+        when(locationRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        assertEquals("", createLocationUseCase.execute(null, "Tunis", "Centre Urbain", null, null).getCampus());
+    }
+
+    @Test
     void createLocationFillsMissingCoordinatesOnExistingPlace() {
         Location bare = Location.builder().id("loc-9").campus("ESPRIT").ville("Ariana").adresse("Ghazela").build();
         when(locationRepository.findByCampusIgnoreCaseAndVilleIgnoreCaseAndAdresseIgnoreCase("ESPRIT", "Ariana", "Ghazela"))

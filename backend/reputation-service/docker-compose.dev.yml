@@ -15,6 +15,8 @@ services:
     environment:
       MONGODB_URI: mongodb://mongo:27017/reputation
       EUREKA_ENABLED: ${EUREKA_ENABLED:-false}
+      SECURITY_ENABLED: "false"        # standalone: no Keycloak, no RabbitMQ
+      RABBIT_HEALTH_ENABLED: "false"
       EUREKA_URL: http://host.docker.internal:8761/eureka/
     extra_hosts:
       - "host.docker.internal:host-gateway"

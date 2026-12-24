@@ -27,7 +27,7 @@ public class KeycloakAdminClient implements IdentityProviderPort {
                                @Value("${keycloak.realm:covoiturage}") String realm,
                                @Value("${keycloak.admin.username:admin}") String adminUser,
                                @Value("${keycloak.admin.password:admin}") String adminPassword) {
-        this.http = RestClient.create(url);
+        this.http = RestClient.builder().baseUrl(url).requestInterceptor(KeycloakCallTrace.INTERCEPTOR).build();
         this.realm = realm;
         this.adminUser = adminUser;
         this.adminPassword = adminPassword;

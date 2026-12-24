@@ -12,6 +12,7 @@ export const routes: Routes = [
     canActivateChild: [authGuard],
     children: [
       { path: 'onboarding', title: 'Bienvenue', loadComponent: () => import('./features/account/onboarding').then((m) => m.Onboarding) },
+      { path: 'sanction', title: 'Compte restreint', loadComponent: () => import('./features/reputation/sanction-page').then((m) => m.SanctionPage) },
       { path: 'profile', title: 'Mon profil', loadComponent: () => import('./features/account/profile').then((m) => m.ProfilePage) },
       { path: 'trips', title: 'Trajets', loadComponent: () => import('./features/trips/trip-list').then((m) => m.TripList) },
       { path: 'trips/new', title: 'Proposer un trajet', loadComponent: () => import('./features/trips/trip-form').then((m) => m.TripForm) },

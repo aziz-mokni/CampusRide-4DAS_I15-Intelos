@@ -24,6 +24,7 @@ import { Session } from '../../core/auth';
 import { applyProblem } from '../../core/forms';
 import { Toaster } from '../../core/toast';
 import { confirmAction } from '../account/confirm';
+import { place, spot } from '../trips/trip-ui';
 import { TUNISIA_BOUNDS, inTunisia, placeCoords } from './tunisia';
 
 /** OSRM /route answer, only the fields we read. */
@@ -61,9 +62,9 @@ const GEO_MESSAGES: Record<GeoState, string> = {
       } @else if (val(trip); as t) {
         <div class="flex flex-wrap items-center gap-3">
           <p class="text-lg">
-            <span class="font-medium">{{ t.departure.campus }}</span> ({{ t.departure.ville }})
+            <span class="font-medium">{{ place(t.departure) }}</span>
             <span aria-hidden="true">→</span><span class="sr-only">vers</span>
-            <span class="font-medium">{{ t.arrival.campus }}</span> ({{ t.arrival.ville }})
+            <span class="font-medium">{{ place(t.arrival) }}</span>
           </p>
           <z-badge [zType]="t.status === 'CANCELLED' ? 'destructive' : 'secondary'">{{ statusLabel[t.status] }}</z-badge>
         </div>
@@ -130,6 +131,7 @@ const GEO_MESSAGES: Record<GeoState, string> = {
 })
 export class TripLive {
   protected readonly val = val;
+  protected readonly place = place;
   readonly id = input.required<string>();
 
   private readonly http = inject(HttpClient);
@@ -165,7 +167,7 @@ export class TripLive {
     const t = val(this.trip);
     const a = t && placeCoords(t.departure);
     const b = t && placeCoords(t.arrival);
-    return a && b ? { a: a.at, b: b.at, exact: a.exact && b.exact, from: t.departure.campus, to: t.arrival.campus } : null;
+    return a && b ? { a: a.at, b: b.at, exact: a.exact && b.exact, from: spot(t.departure), to: spot(t.arrival) } : null;
   });
   /** Driving route between the two points (OSRM takes lng,lat). */
   protected readonly roadRes = httpResource<OsrmRoute>(() => {

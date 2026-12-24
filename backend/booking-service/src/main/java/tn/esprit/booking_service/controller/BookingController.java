@@ -31,13 +31,12 @@ public class BookingController {
 
     @GetMapping("/{id}")
     public Booking getById(@PathVariable String id) {
-        return bookingService.findById(id);
+        return bookingService.findOwned(id);
     }
 
-    // Provisoire : plus tard, le passager viendra du JWT
     @GetMapping("/me")
-    public List<Booking> myBookings(@RequestParam String passengerId) {
-        return bookingService.findByPassenger(passengerId);
+    public List<Booking> myBookings() {
+        return bookingService.findMine();
     }
 
     @DeleteMapping("/{id}")

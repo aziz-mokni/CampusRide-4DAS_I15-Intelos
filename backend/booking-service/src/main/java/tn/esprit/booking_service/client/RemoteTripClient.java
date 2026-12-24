@@ -1,5 +1,7 @@
 package tn.esprit.booking_service.client;
 
+import org.slf4j.MDC;
+import tn.esprit.booking_service.trace.CallTraceFilter;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -28,6 +30,10 @@ public class RemoteTripClient implements TripClient {
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestInterceptor((request, body, execution) -> {
+                    String trace = MDC.get(CallTraceFilter.KEY);
+                    if (trace != null) {
+                        request.getHeaders().set(CallTraceFilter.HEADER, trace);
+                    }
                     // Propage le JWT de la requete entrante : trip-service exige un token quand SECURITY_ENABLED=true
                     if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
                         String auth = attrs.getRequest().getHeader(HttpHeaders.AUTHORIZATION);

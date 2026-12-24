@@ -1,5 +1,6 @@
 import type { ZardBadgeTypeVariants } from '@/shared/components/badge';
-import type { BookingStatus } from '../../core/api.models';
+import type { Booking, BookingStatus, TripResponse } from '../../core/api.models';
+import { tripOver } from '../trips/trip-ui';
 
 export const STATUS: Record<BookingStatus, { label: string; badge: ZardBadgeTypeVariants }> = {
   PENDING: { label: 'En attente', badge: 'secondary' },
@@ -11,6 +12,9 @@ export const STATUS: Record<BookingStatus, { label: string; badge: ZardBadgeType
 
 /** A booking that still holds seats: the user shouldn't book the same trip again. */
 export const isActive = (s: BookingStatus) => s === 'PENDING' || s === 'CONFIRMED';
+
+/** No longer holds seats, or its trip is over. An unknown trip doesn't make an active booking past. */
+export const isPast = (b: Booking, trip: TripResponse | null) => !isActive(b.status) || (!!trip && tripOver(trip));
 
 const moneyFmt = new Intl.NumberFormat('fr-TN', { style: 'currency', currency: 'TND' });
 export const money = (n: number) => moneyFmt.format(n);

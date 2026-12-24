@@ -1,0 +1,99 @@
+# Appels synchrones et asynchrones
+
+- **Synchrone** : l'appelant attend la réponse (HTTP, SMTP). Log `[SYNC]`.
+- **Asynchrone** : l'événement part dans RabbitMQ et l'appelant continue sans attendre (exchange `covoiturage.events`). Log `[ASYNC]`.
+
+## Suivre une action depuis le frontend
+
+1. `npm start` (dans `frontend/`) lance l'application et affiche en direct les logs de tous les services dans le même terminal. Sans le frontend : `node scripts/trace.mjs`.
+2. Dans le navigateur (F12, onglet Console), chaque appel affiche son identifiant : `[SYNC] [3fa9c1d2] POST /api/v1/bookings -> 202 (45 ms)`.
+3. `node scripts/trace.mjs 3fa9c1d2` n'affiche que cette action, y compris ce qu'elle déclenche ensuite dans les autres services.
+
+Le frontend envoie l'identifiant dans l'en-tête `X-Trace-Id`. Chaque service le transmet aux services qu'il appelle et aux événements qu'il publie.
+La console du navigateur ne montre que les appels du frontend : la partie asynchrone se passe dans les services, donc dans le terminal.
+
+## Synchrone
+
+### Frontend → API Gateway → service
+
+| Chemin | Service |
+|---|---|
+| `/users/{id}/reviews`, `/score`, `/sanctions`, `/reviews`, `/reports`, `/completed-trips`, `/sanctions` | Réputation |
+| `/users/**` (sauf ci-dessus) | Utilisateurs |
+| `/trips/**` | Trajets |
+| `/bookings/**` (paiement compris) | Réservations |
+| `/notifications/**` | Notifications |
+| `/conversations/**` | Messagerie |
+
+Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régulièrement**, avec des appels synchrones.
+
+| Quoi | Intervalle |
+|---|---|
+| Statut d'une réservation `PENDING` | 2 s |
+| Messages de la conversation ouverte | 4 s |
+| Notifications | 15 s |
+
+### Service → service
+
+| Appelant | Appelé | Quand |
+|---|---|---|
+| Trajets | Utilisateurs `GET /users/me`, `GET /users/{id}/vehicles` | publier un trajet (conducteur actif avec véhicule) |
+| Trajets | Utilisateurs `GET /users/me` | « Mes trajets », modification d'un trajet |
+| Réservations | Utilisateurs `GET /users/me` | chaque appel `/bookings` (identité du passager) |
+| Réservations | Trajets `GET /trips/{id}` | créer une réservation (prix) |
+| Notifications | Utilisateurs `GET /users/me` | chaque appel `/notifications` |
+| Notifications | Utilisateurs `GET /users/{id}` | envoi d'un e-mail, en traitant un événement |
+
+### Vers l'extérieur
+
+| Appelant | Appelé | Quand | Log |
+|---|---|---|---|
+| Frontend | Keycloak | connexion, inscription, renouvellement du jeton | non |
+| Frontend | OpenStreetMap, Nominatim, OSRM | carte, adresse, itinéraire | non |
+| Utilisateurs | Keycloak (admin) | un admin crée un compte ; suppression d'un compte | oui |
+| Notifications | Keycloak (jeton de service) | avant `GET /users/{id}` | oui |
+| Notifications | SMTP (Mailpit) | e-mail | oui |
+| Gateway et tous les services sauf Réservations | Keycloak (clés publiques) | vérification des JWT | non |
+| Tous | Eureka | enregistrement et découverte | non |
+
+## Asynchrone
+
+| Événement | Publié par | Déclenché par | Consommé par | Effet |
+|---|---|---|---|---|
+| `user.registered` | Utilisateurs | création du profil | Notifications | bienvenue + e-mail |
+| `user.blocked` | Utilisateurs | un admin bloque un compte | Trajets | annule ses trajets actifs |
+| `booking.created` | Réservations | réserver | Trajets | tente de retirer les places |
+| `seats.reserved` | Trajets | places retirées | Réservations | réservation `CONFIRMED` |
+| `seats.rejected` | Trajets | plus assez de places | Réservations | réservation `REJECTED` |
+| `booking.confirmed` | Réservations | `seats.reserved` | Notifications | notification + e-mail |
+| `booking.rejected` | Réservations | `seats.rejected` | Notifications | notification + e-mail |
+| `booking.cancelled` | Réservations | annuler une réservation | Trajets, Notifications | rend les places ; notification + e-mail |
+| `message.received` | Messagerie | envoyer un message | Notifications | notification (sans e-mail) |
+| `sanction.applied` | Réputation | avertissement donné par un admin | Notifications | notification + e-mail |
+| `block.requested` | Réputation | bannissement décidé par un admin | Utilisateurs | bloque le compte, puis `user.blocked` |
+| `payment.completed` | Réservations | payer | Notifications | **aucun** (voir ci-dessous) |
+| `trip.cancelled` | Trajets | annuler un trajet, `user.blocked` | Notifications | **aucun** (voir ci-dessous) |
+| `trip.completed` | Trajets | terminer un trajet | personne | **aucun** |
+| `message.read` | Messagerie | lire une conversation | personne | **aucun** |
+
+### Exemple : réserver une place
+
+```
+[SYNC]  Frontend → Réservations      POST /bookings            → 202 PENDING
+[SYNC]  Réservations → Utilisateurs  GET /users/me
+[SYNC]  Réservations → Trajets       GET /trips/{id}
+[ASYNC] Réservations publie          booking.created
+[ASYNC] Trajets traite, publie       seats.reserved
+[ASYNC] Réservations traite, publie  booking.confirmed
+[ASYNC] Notifications traite         notification + e-mail
+[SYNC]  Frontend → Réservations      GET /bookings/{id} toutes les 2 s, jusqu'à CONFIRMED
+```
+
+## Liens manquants (constatés dans le code)
+
+- **`review.published` n'est jamais publié** par Réputation : pas de notification pour un avis reçu.
+- **Une suspension ne publie rien** : le frontend la lit (`GET /users/{id}/sanctions`) et affiche la page « Compte suspendu » jusqu'à la date de fin. Les autres services ne la vérifient pas.
+- **`trip.completed` n'est pas consommé** : Réputation ne sait pas qu'un trajet est terminé. Il faut appeler `POST /completed-trips` à la main pour pouvoir laisser un avis.
+- **`payment.completed` et `trip.cancelled` ne notifient personne** : leur contenu n'a ni `userId` ni `passengerId`, donc Notifications ne trouve pas de destinataire. Les passagers d'un trajet annulé ne sont pas prévenus.
+- `payment.failed` est écouté mais jamais publié.
+- La file `debug.all-events` reçoit une copie de tout et n'a aucun consommateur : elle grossit sans fin.

@@ -64,6 +64,17 @@ class TripControllerTest {
     }
 
     @Test
+    void createLocationAcceptsMissingCampus() throws Exception {
+        when(createLocation.execute(null, "Ariana", "Ghazela", null, null)).thenReturn(dep);
+
+        mockMvc.perform(post("/api/v1/trips/locations")
+                        .with(jwt().jwt(j -> j.subject("user-1")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"ville\":\"Ariana\",\"adresse\":\"Ghazela\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
     void createLocationReturns201WithLocationHeader() throws Exception {
         when(createLocation.execute("ESPRIT", "Ariana", "Ghazela", null, null)).thenReturn(dep);
 

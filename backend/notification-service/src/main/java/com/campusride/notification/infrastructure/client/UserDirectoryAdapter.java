@@ -1,5 +1,7 @@
 package com.campusride.notification.infrastructure.client;
 
+import com.campusride.notification.trace.CallTraceFilter;
+import org.slf4j.MDC;
 import com.campusride.notification.domain.exception.ContactLookupException;
 import com.campusride.notification.domain.model.UserContact;
 import com.campusride.notification.domain.port.UserDirectory;
@@ -29,8 +31,16 @@ public class UserDirectoryAdapter implements UserDirectory {
     @Override
     public Optional<UserContact> findContact(String userId) {
         CircuitBreaker circuitBreaker = circuitBreakerFactory.create("users");
+        String trace = MDC.get(CallTraceFilter.KEY); // le coupe-circuit execute l'appel sur un autre thread
         return circuitBreaker.run(
-                () -> callWithRetry(userId),
+                () -> {
+                    if (trace != null) MDC.put(CallTraceFilter.KEY, trace);
+                    try {
+                        return callWithRetry(userId);
+                    } finally {
+                        MDC.remove(CallTraceFilter.KEY);
+                    }
+                },
                 throwable -> {
                     log.warn("Users service unavailable for user {}: {}", userId, throwable.toString());
                     throw new ContactLookupException("Users service unavailable", throwable);

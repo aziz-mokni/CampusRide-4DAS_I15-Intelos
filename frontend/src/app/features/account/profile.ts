@@ -13,12 +13,13 @@ import { Session } from '../../core/auth';
 import { FORM_HELPERS, V, applyProblem, clean, submittable } from '../../core/forms';
 import { Toaster } from '../../core/toast';
 import { confirmAction } from './confirm';
+import { History } from './history';
 import { ProfileFields, profileControls } from './profile-fields';
 
 @Component({
   selector: 'app-profile-page',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, ZardBadgeComponent, ZardButtonComponent, ZardInputComponent, ProfileFields, FORM_HELPERS],
+  imports: [ReactiveFormsModule, RouterLink, ZardBadgeComponent, ZardButtonComponent, ZardInputComponent, ProfileFields, FORM_HELPERS, History],
   template: `
     @if (session.me(); as me) {
     <div class="mx-auto max-w-3xl space-y-10">
@@ -120,6 +121,8 @@ import { ProfileFields, profileControls } from './profile-fields';
           </div>
         </form>
       </section>
+
+      <app-history />
     </div>
     }
   `,

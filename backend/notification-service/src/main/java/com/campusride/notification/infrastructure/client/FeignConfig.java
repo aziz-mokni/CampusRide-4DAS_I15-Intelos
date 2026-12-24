@@ -1,5 +1,7 @@
 package com.campusride.notification.infrastructure.client;
 
+import com.campusride.notification.trace.CallTraceFilter;
+import org.slf4j.MDC;
 import feign.RequestInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +19,10 @@ public class FeignConfig {
     @Bean
     public RequestInterceptor bearerTokenInterceptor(KeycloakServiceTokenProvider tokenProvider) {
         return template -> {
+            String trace = MDC.get(CallTraceFilter.KEY);
+            if (trace != null) {
+                template.header(CallTraceFilter.HEADER, trace);
+            }
             if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
                 String auth = attrs.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
                 if (auth != null && auth.startsWith("Bearer ")) {

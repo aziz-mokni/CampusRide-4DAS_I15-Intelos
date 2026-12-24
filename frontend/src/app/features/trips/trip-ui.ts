@@ -1,7 +1,7 @@
 import { buttonVariants, ZardButtonTypeVariants } from '@/shared/components/button';
 import { inputVariants } from '@/shared/components/input/input.variants';
 import { ZardBadgeTypeVariants } from '@/shared/components/badge/badge.variants';
-import { LocationResponse, TripStatus } from '../../core/api.models';
+import { LocationResponse, TripResponse, TripStatus } from '../../core/api.models';
 
 /** Zard input look on native controls (keeps Angular's number/select value accessors). */
 export const FIELD = inputVariants();
@@ -21,7 +21,13 @@ const priceFmt = new Intl.NumberFormat('fr-TN', { style: 'currency', currency: '
 
 export const fmtDate = (iso: string) => dateFmt.format(new Date(iso));
 export const fmtPrice = (n: number) => priceFmt.format(n);
-export const place = (l: LocationResponse) => `${l.campus}, ${l.ville}`;
+export const place = (l: LocationResponse) => [l.campus, l.ville].filter(Boolean).join(', ');
+/** Short name of a place: campus is optional, the city is not. */
+export const spot = (l: LocationResponse) => l.campus || l.ville;
+
+/** Closed, or its departure time has gone by. */
+export const tripOver = (t: TripResponse) =>
+  t.status === 'CANCELLED' || t.status === 'COMPLETED' || new Date(t.date).getTime() <= Date.now();
 
 /** ISO instant → value for <input type="datetime-local"> (local time, minutes precision). */
 export function toLocalInput(iso: string): string {

@@ -23,7 +23,7 @@ import { Toaster } from '../../core/toast';
 import { BookTrip } from '../bookings/book-trip';
 import { ContactButton } from '../messages/contact-button';
 import { TripFeedback } from '../reputation/trip-feedback';
-import { LIVE_WINDOW_MS, STATUS, fmtDate, fmtPrice, linkBtn } from './trip-ui';
+import { LIVE_WINDOW_MS, STATUS, fmtDate, fmtPrice, linkBtn, place, spot } from './trip-ui';
 
 type Closing = 'COMPLETED' | 'CANCELLED';
 
@@ -40,7 +40,7 @@ type Closing = 'COMPLETED' | 'CANCELLED';
 
     @let trip = val(tripRes);
     <h1 #heading tabindex="-1" class="text-2xl font-semibold tracking-tight outline-none">
-      @if (trip) { {{ trip.departure.campus }} → {{ trip.arrival.campus }} } @else { Trajet }
+      @if (trip) { {{ spot(trip.departure) }} → {{ spot(trip.arrival) }} } @else { Trajet }
     </h1>
 
     @if (tripRes.isLoading() && !trip) {
@@ -56,11 +56,11 @@ type Closing = 'COMPLETED' | 'CANCELLED';
       <dl class="bg-card mt-6 grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
         <div>
           <dt class="text-muted-foreground text-sm">Départ</dt>
-          <dd>{{ trip.departure.campus }}, {{ trip.departure.ville }}<br /><span class="text-muted-foreground text-sm">{{ trip.departure.adresse }}</span></dd>
+          <dd>{{ place(trip.departure) }}<br /><span class="text-muted-foreground text-sm">{{ trip.departure.adresse }}</span></dd>
         </div>
         <div>
           <dt class="text-muted-foreground text-sm">Arrivée</dt>
-          <dd>{{ trip.arrival.campus }}, {{ trip.arrival.ville }}<br /><span class="text-muted-foreground text-sm">{{ trip.arrival.adresse }}</span></dd>
+          <dd>{{ place(trip.arrival) }}<br /><span class="text-muted-foreground text-sm">{{ trip.arrival.adresse }}</span></dd>
         </div>
         <div>
           <dt class="text-muted-foreground text-sm">Prix par place</dt>
@@ -157,6 +157,8 @@ export class TripDetail {
   protected readonly fmtDate = fmtDate;
   protected readonly fmtPrice = fmtPrice;
   protected readonly linkBtn = linkBtn;
+  protected readonly place = place;
+  protected readonly spot = spot;
 
   protected readonly tripRes = httpResource<TripResponse>(() => `${API}/trips/${this.id()}`);
   private readonly driver = httpResource<UserResponse>(() => {

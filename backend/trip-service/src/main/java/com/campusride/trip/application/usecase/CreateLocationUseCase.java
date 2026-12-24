@@ -19,7 +19,7 @@ public class CreateLocationUseCase {
         if ((latitude == null) != (longitude == null)) {
             throw new IllegalArgumentException("Latitude and longitude must be given together");
         }
-        String trimmedCampus = campus.trim();
+        String trimmedCampus = campus == null ? "" : campus.trim();
         String trimmedVille = ville.trim();
         String trimmedAdresse = adresse.trim();
 

@@ -27,7 +27,7 @@ import java.util.List;
 @RequestMapping("/api/v1")
 class ModerationController {
 
-    // TODO(auth): reporterId / moderatorId will come from the JWT, and PATCH will require the ADMIN role
+    // TODO(auth): reporterId / moderatorId will come from the JWT (ADMIN role: see SecurityConfig)
     record OpenReport(@NotBlank String reporterId, @NotBlank String reportedUserId, String tripId,
                       @NotNull ReportReason reason, @Size(max = 2000) String description) {}
 

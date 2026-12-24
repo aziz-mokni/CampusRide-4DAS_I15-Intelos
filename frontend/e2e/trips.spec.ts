@@ -312,8 +312,9 @@ test.describe('create /trips/new as driver1', () => {
     // blank (and whitespace-only) submit
     await dlg.getByLabel(/Campus/).fill('   ');
     await dlg.getByRole('button', { name: 'Ajouter le lieu' }).click();
-    for (const f of ['campus', 'ville', 'adresse']) await expect(dlg.locator(`#loc-${f}-err`)).toHaveText('Ce champ est obligatoire.');
-    await expect(dlg.getByLabel(/Campus/)).toHaveAttribute('aria-invalid', 'true');
+    for (const f of ['ville', 'adresse']) await expect(dlg.locator(`#loc-${f}-err`)).toHaveText('Ce champ est obligatoire.');
+    await expect(dlg.locator('#loc-campus-err')).not.toContainText('obligatoire'); // campus is optional
+    await expect(dlg.getByLabel(/Ville/)).toHaveAttribute('aria-invalid', 'true');
     expect(muts).toHaveLength(0);
 
     // Esc closes, focus back on the opener

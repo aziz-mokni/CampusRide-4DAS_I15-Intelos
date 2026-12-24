@@ -1,13 +1,16 @@
 package tn.esprit.booking_service.client;
 
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
+import org.slf4j.MDC;
+import tn.esprit.booking_service.trace.CallTraceFilter;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.http.HttpHeaders;
 import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import tn.esprit.booking_service.exception.ForbiddenException;
 
 /** Vrai client du service Utilisateurs, actif quand FAKE_USERS_ENABLED=false. */
 @Component
@@ -20,6 +23,10 @@ public class RemoteUserClient implements UserClient {
         this.restClient = RestClient.builder()
                 .baseUrl(baseUrl)
                 .requestInterceptor((request, body, execution) -> {
+                    String trace = MDC.get(CallTraceFilter.KEY);
+                    if (trace != null) {
+                        request.getHeaders().set(CallTraceFilter.HEADER, trace);
+                    }
                     // Propage le JWT du passager : /users/me repond pour l'utilisateur du jeton
                     if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
                         String auth = attrs.getRequest().getHeader(HttpHeaders.AUTHORIZATION);
@@ -33,11 +40,15 @@ public class RemoteUserClient implements UserClient {
     }
 
     @Override
-    public String currentUserStatus() {
-        UserPayload me = restClient.get().uri("/api/v1/users/me").retrieve().body(UserPayload.class);
-        return me == null ? null : me.status();
+    public CurrentUser currentUser() {
+        try {
+            CurrentUser me = restClient.get().uri("/api/v1/users/me").retrieve().body(CurrentUser.class);
+            if (me != null && me.id() != null) {
+                return me;
+            }
+        } catch (HttpClientErrorException.NotFound e) {
+            // compte Keycloak sans profil USERS : refuse ci-dessous
+        }
+        throw new ForbiddenException("Profil utilisateur requis");
     }
-
-    @JsonIgnoreProperties(ignoreUnknown = true)
-    record UserPayload(String id, String status) {}
 }

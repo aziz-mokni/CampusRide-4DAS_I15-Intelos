@@ -1,5 +1,6 @@
 package com.campusride.notification.infrastructure.mail;
 
+import org.slf4j.MDC;
 import com.campusride.notification.domain.port.EmailSender;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -36,5 +37,6 @@ public class SmtpEmailSender implements EmailSender {
         message.setSubject(subject);
         message.setText(body);
         mailSender.getObject().send(message);
+        log.info("[SYNC] [{}] SMTP e-mail envoye : {}", MDC.get("trace"), subject);
     }
 }

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # End-to-end check of the CRUD endpoints against a running service with an empty database.
+# The service must run with SECURITY_ENABLED=false (docker-compose.dev.yml does it).
 # Usage: ./smoke-test.sh [base-url]   (default http://localhost:8084/api/v1)
 set -u
 API=${1:-http://localhost:8084/api/v1}

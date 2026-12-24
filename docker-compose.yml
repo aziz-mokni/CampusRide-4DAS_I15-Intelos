@@ -262,13 +262,14 @@ services:
     ports:
       - "8084:8084"
     environment:
-      <<: [*jvm, *eureka]
+      <<: [*jvm, *eureka, *rabbit, *keycloak]
       MONGODB_URI: "mongodb://reputation_svc:reputation_svc@mongo:27017/reputation?maxPoolSize=10&connectTimeoutMS=10000&serverSelectionTimeoutMS=10000"
     healthcheck:
       <<: *spring-health
       test: ["CMD", "curl", "-fsS", "http://localhost:8084/actuator/health"]
     depends_on:
       mongo: { condition: service_healthy }
+      rabbitmq: { condition: service_healthy }
       discovery-server: { condition: service_healthy }
 
   # ─────────────── Notifications (Imen) : base H2 embarquee ───────────────

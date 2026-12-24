@@ -18,7 +18,7 @@ import java.util.Map;
 @Component
 public class KeycloakServiceTokenProvider {
 
-    private final RestClient restClient = RestClient.create();
+    private final RestClient restClient = RestClient.builder().requestInterceptor(KeycloakCallTrace.INTERCEPTOR).build();
     private final String tokenUri;
     private final String clientId;
     private final String clientSecret;

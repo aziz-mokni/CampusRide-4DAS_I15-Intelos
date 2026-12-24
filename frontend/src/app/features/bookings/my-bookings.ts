@@ -26,7 +26,8 @@ import { API, Booking, Payment, PaymentMethod, PaymentStatus, TripResponse } fro
 import { Session } from '../../core/auth';
 import { FORM_HELPERS, applyProblem, clean, submittable } from '../../core/forms';
 import { Toaster } from '../../core/toast';
-import { STATUS, dateTime, isActive, money } from './booking-ui';
+import { place } from '../trips/trip-ui';
+import { STATUS, dateTime, isActive, isPast, money } from './booking-ui';
 
 interface Row {
   b: Booking;
@@ -93,7 +94,7 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
                       <h3 [id]="'bk-' + r.b.id" tabindex="-1" class="font-medium outline-none">
                         <a [routerLink]="['/trips', r.b.tripId]" class="hover:underline">
                           @if (r.trip) {
-                            {{ r.trip.departure.campus }} ({{ r.trip.departure.ville }}) → {{ r.trip.arrival.campus }} ({{ r.trip.arrival.ville }})
+                            {{ place(r.trip.departure) }} → {{ place(r.trip.arrival) }}
                           } @else {
                             Trajet indisponible
                           }
@@ -190,6 +191,7 @@ export class MyBookings {
   protected readonly PAY_STATUS = PAY_STATUS;
   protected readonly METHOD = METHOD;
   protected readonly money = money;
+  protected readonly place = place;
   protected readonly dateTime = dateTime;
   protected readonly isActive = isActive;
 
@@ -205,12 +207,9 @@ export class MyBookings {
 
   /** Upcoming = still holding seats on a trip that hasn't happened; everything else is past/closed. */
   protected readonly groups = computed(() => {
-    const now = Date.now();
     const all = this.rows() ?? [];
-    const upcoming = all.filter(
-      (r) => isActive(r.b.status) && (!r.trip || (new Date(r.trip.date).getTime() > now && r.trip.status !== 'CANCELLED' && r.trip.status !== 'COMPLETED')),
-    );
-    const past = all.filter((r) => !upcoming.includes(r));
+    const upcoming = all.filter((r) => !isPast(r.b, r.trip));
+    const past = all.filter((r) => isPast(r.b, r.trip));
     return [
       { id: 'upcoming', title: 'À venir', rows: upcoming.sort((a, b) => time(a) - time(b)) },
       { id: 'past', title: 'Passées et clôturées', rows: past.sort((a, b) => time(b) - time(a)) },

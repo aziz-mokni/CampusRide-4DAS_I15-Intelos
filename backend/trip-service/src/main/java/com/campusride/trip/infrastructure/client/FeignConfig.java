@@ -1,5 +1,7 @@
 package com.campusride.trip.infrastructure.client;
 
+import com.campusride.trip.trace.CallTraceFilter;
+import org.slf4j.MDC;
 import feign.RequestInterceptor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,6 +16,10 @@ public class FeignConfig {
     @Bean
     public RequestInterceptor bearerTokenInterceptor() {
         return template -> {
+            String trace = MDC.get(CallTraceFilter.KEY);
+            if (trace != null) {
+                template.header(CallTraceFilter.HEADER, trace);
+            }
             Authentication auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth instanceof JwtAuthenticationToken jwtAuth) {
                 template.header("Authorization", "Bearer " + jwtAuth.getToken().getTokenValue());

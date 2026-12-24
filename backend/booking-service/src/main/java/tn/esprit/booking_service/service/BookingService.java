@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.booking_service.client.TripClient;
 import tn.esprit.booking_service.client.UserClient;
+import tn.esprit.booking_service.client.UserClient.CurrentUser;
 import tn.esprit.booking_service.dto.BookingRequest;
 import tn.esprit.booking_service.dto.TripInfo;
 import tn.esprit.booking_service.entity.Booking;
@@ -38,7 +39,8 @@ public class BookingService {
 
     public Booking create(BookingRequest request) {
         // Un passager bloqué ne peut pas réserver (403)
-        if (!"ACTIVE".equals(userClient.currentUserStatus())) {
+        CurrentUser me = userClient.currentUser();
+        if (!"ACTIVE".equals(me.status())) {
             throw new ForbiddenException("Compte bloqué : réservation impossible");
         }
 
@@ -46,7 +48,7 @@ public class BookingService {
 
         Booking booking = new Booking();
         booking.setTripId(request.tripId());
-        booking.setPassengerId(request.passengerId());
+        booking.setPassengerId(me.id());
         booking.setSeats(request.seats());
         booking.setTotalPrice(trip.price().multiply(BigDecimal.valueOf(request.seats())));
         booking.setStatus(BookingStatus.PENDING);
@@ -56,13 +58,16 @@ public class BookingService {
         return saved;
     }
 
-    public Booking findById(String id) {
+    /** Reservation de l'utilisateur connecte. Celle d'un autre repond 404, sans reveler qu'elle existe. */
+    public Booking findOwned(String id) {
+        String me = userClient.currentUser().id();
         return bookingRepository.findById(id)
+                .filter(b -> b.getPassengerId().equals(me))
                 .orElseThrow(() -> new NotFoundException("Réservation introuvable : " + id));
     }
 
-    public List<Booking> findByPassenger(String passengerId) {
-        return bookingRepository.findByPassengerId(passengerId);
+    public List<Booking> findMine() {
+        return bookingRepository.findByPassengerId(userClient.currentUser().id());
     }
 
     // Appelée par la saga (réponse de Trajets). Idempotente.
@@ -84,7 +89,7 @@ public class BookingService {
 
     @Transactional
     public void cancel(String id) {
-        Booking booking = findById(id);
+        Booking booking = findOwned(id);
         if (booking.getStatus() == BookingStatus.CANCELLED
                 || booking.getStatus() == BookingStatus.COMPLETED
                 || booking.getStatus() == BookingStatus.REJECTED) {
@@ -108,7 +113,7 @@ public class BookingService {
 
     @Transactional
     public Payment pay(String id, PaymentMethod method) {
-        Booking booking = findById(id);
+        Booking booking = findOwned(id);
         if (booking.getStatus() != BookingStatus.CONFIRMED) {
             throw new ConflictException("La réservation doit être CONFIRMED pour être payée");
         }
@@ -128,7 +133,7 @@ public class BookingService {
     }
 
     public Payment getPayment(String bookingId) {
-        findById(bookingId);
+        findOwned(bookingId);
         return paymentRepository.findByBookingId(bookingId)
                 .orElseThrow(() -> new NotFoundException("Aucun paiement pour cette réservation"));
     }

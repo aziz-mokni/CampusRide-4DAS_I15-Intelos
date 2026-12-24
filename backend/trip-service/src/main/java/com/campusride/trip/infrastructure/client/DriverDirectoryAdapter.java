@@ -3,8 +3,10 @@ package com.campusride.trip.infrastructure.client;
 import com.campusride.trip.domain.exception.DriverVerificationException;
 import com.campusride.trip.domain.exception.ForbiddenOperationException;
 import com.campusride.trip.domain.port.DriverDirectory;
+import com.campusride.trip.trace.CallTraceFilter;
 import feign.FeignException;
 import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreaker;
 import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
@@ -63,12 +65,15 @@ public class DriverDirectoryAdapter implements DriverDirectory {
         // Le coupe-circuit execute l'appel sur un autre thread : on y recopie le SecurityContext
         // pour que FeignConfig puisse transmettre le JWT (sinon USERS repond 401).
         SecurityContext context = SecurityContextHolder.getContext();
+        String trace = MDC.get(CallTraceFilter.KEY);
         Supplier<T> withContext = () -> {
+            if (trace != null) MDC.put(CallTraceFilter.KEY, trace);
             SecurityContextHolder.setContext(context);
             try {
                 return action.get();
             } finally {
                 SecurityContextHolder.clearContext();
+                MDC.remove(CallTraceFilter.KEY);
             }
         };
         return circuitBreaker.run(

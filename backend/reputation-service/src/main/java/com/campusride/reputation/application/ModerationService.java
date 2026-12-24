@@ -1,5 +1,6 @@
 package com.campusride.reputation.application;
 
+import com.campusride.reputation.application.port.ModerationEvents;
 import com.campusride.reputation.application.port.ReportRepository;
 import com.campusride.reputation.application.port.SanctionRepository;
 import com.campusride.reputation.application.port.ScoreRepository;
@@ -28,11 +29,14 @@ public class ModerationService {
     private final ReportRepository reports;
     private final SanctionRepository sanctions;
     private final ScoreRepository scores;
+    private final ModerationEvents events;
 
-    public ModerationService(ReportRepository reports, SanctionRepository sanctions, ScoreRepository scores) {
+    public ModerationService(ReportRepository reports, SanctionRepository sanctions, ScoreRepository scores,
+                             ModerationEvents events) {
         this.reports = reports;
         this.sanctions = sanctions;
         this.scores = scores;
+        this.events = events;
     }
 
     public Report report(String reporterId, String reportedUserId, String tripId, ReportReason reason, String description) {
@@ -65,6 +69,11 @@ public class ModerationService {
         }
         if (sanction != null) {
             sanction = sanctions.save(sanction);
+            switch (sanction.type()) {
+                case WARNING -> events.sanctionApplied(sanction);
+                case BAN -> events.blockRequested(sanction);
+                case SUSPENSION -> { } // temporary: the frontend reads it and shows its own page until endDate
+            }
         }
         return new Decision(report, sanction);
     }

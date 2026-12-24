@@ -5,6 +5,7 @@ import {
   ElementRef,
   OnInit,
   afterNextRender,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -15,6 +16,7 @@ import {
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import * as L from 'leaflet';
+import { Subscription, timeout } from 'rxjs';
 
 import { ZardAlertComponent } from '@/shared/components/alert';
 import { ZardButtonComponent } from '@/shared/components/button';
@@ -26,6 +28,27 @@ import { TUNISIA_BOUNDS, cityCoords } from '../live/tunisia';
 import { FIELD, linkBtn, toLocalInput } from './trip-ui';
 
 type Target = 'departureId' | 'arrivalId';
+
+// Public Nominatim: fair use only (1 request/s, one per map click), no key. Receives only the clicked point.
+// ponytail: public server; point this at a self-hosted Nominatim (same API) before real traffic.
+const NOMINATIM = 'https://nominatim.openstreetmap.org/reverse';
+interface ReversePlace {
+  name?: string;
+  category?: string;
+  address?: Record<string, string>;
+}
+
+/** Nominatim answer -> "Nouveau lieu" fields; '' when OpenStreetMap has nothing usable. */
+function placeFields({ name, category, address: a = {} }: ReversePlace) {
+  const street = [a['house_number'], a['road']].filter(Boolean).join(' ');
+  const area = a['suburb'] ?? a['neighbourhood'] ?? a['quarter'] ?? a['industrial'] ?? a['county'];
+  return {
+    // A street or a district is not a campus name.
+    campus: ['highway', 'place', 'boundary', 'landuse'].includes(category ?? '') ? '' : (name ?? ''),
+    ville: a['city'] ?? a['town'] ?? a['village'] ?? a['state']?.replace(/^Gouvernorat (de |du |d')?/i, '') ?? '',
+    adresse: [street, area].filter(Boolean).join(', '),
+  };
+}
 
 @Component({
   selector: 'app-trip-form',
@@ -145,8 +168,8 @@ type Target = 'departureId' | 'arrivalId';
       <form [formGroup]="locForm" (ngSubmit)="addLocation()" novalidate class="grid gap-3">
         @for (f of locFields; track f.name) {
           <div>
-            <label [for]="'loc-' + f.name" class="text-sm font-medium">{{ f.label }} <span aria-hidden="true">*</span></label>
-            <input [id]="'loc-' + f.name" [name]="f.name" type="text" required [formControlName]="f.name" [class]="field"
+            <label [for]="'loc-' + f.name" class="text-sm font-medium">{{ f.label }} @if (f.required) { <span aria-hidden="true">*</span> } @else { <span class="text-muted-foreground font-normal">(facultatif)</span> }</label>
+            <input [id]="'loc-' + f.name" [name]="f.name" type="text" [required]="f.required" [formControlName]="f.name" [class]="field"
                    [attr.autocomplete]="f.autocomplete" [attr.aria-describedby]="'loc-' + f.name + '-err'"
                    (blur)="f.name === 'ville' && centerOn($any($event.target).value)" />
             <app-field-error [control]="locForm.controls[f.name]" [id]="'loc-' + f.name + '-err'" />
@@ -157,9 +180,14 @@ type Target = 'departureId' | 'arrivalId';
           <div #pinMap role="region" aria-labelledby="loc-pin-label" aria-describedby="loc-pin-hint" class="isolate mt-1.5 h-56 rounded-md border"></div>
           <p id="loc-pin-hint" class="text-muted-foreground mt-1 text-xs" aria-live="polite">
             @if (pin(); as p) {
-              Point placé : {{ p[0].toFixed(5) }}, {{ p[1].toFixed(5) }}. Cliquez ailleurs pour le déplacer.
+              Point placé : {{ p[0].toFixed(5) }}, {{ p[1].toFixed(5) }}.
+              @switch (lookup()) {
+                @case ('loading') { Recherche de l'adresse… }
+                @case ('done') { Vérifiez les champs et complétez-les si besoin. }
+                @case ('failed') { Adresse introuvable : remplissez les champs à la main. }
+              }
             } @else {
-              Cliquez sur l'entrée du campus. Facultatif : sans ce point, l'itinéraire part du centre-ville.
+              Cliquez sur l'entrée du campus pour remplir les champs. Facultatif : sans ce point, l'itinéraire part du centre-ville.
             }
           </p>
         </div>
@@ -186,6 +214,9 @@ export class TripForm implements OnInit {
   private readonly pinMapEl = viewChild.required<ElementRef<HTMLElement>>('pinMap');
   /** Campus point picked on the dialog map, [lat, lng]. */
   protected readonly pin = signal<[number, number] | null>(null);
+  /** Address lookup for the picked point. */
+  protected readonly lookup = signal<'idle' | 'loading' | 'done' | 'failed'>('idle');
+  private lookupSub?: Subscription;
   private pinMap?: L.Map;
   private pinMarker?: L.CircleMarker;
 
@@ -213,12 +244,12 @@ export class TripForm implements OnInit {
   );
 
   protected readonly locFields = [
-    { name: 'campus', label: 'Campus', autocomplete: 'organization' },
-    { name: 'ville', label: 'Ville', autocomplete: 'address-level2' },
-    { name: 'adresse', label: 'Adresse', autocomplete: 'street-address' },
+    { name: 'campus', label: 'Campus', required: false, autocomplete: 'organization' },
+    { name: 'ville', label: 'Ville', required: true, autocomplete: 'address-level2' },
+    { name: 'adresse', label: 'Adresse', required: true, autocomplete: 'street-address' },
   ] as const;
   protected readonly locForm = this.fb.group({
-    campus: ['', V.notBlank],
+    campus: '',
     ville: ['', V.notBlank],
     adresse: ['', V.notBlank],
   });
@@ -236,6 +267,7 @@ export class TripForm implements OnInit {
   protected readonly needsVehicle = computed(() => !this.id() && !this.blocked() && this.forbidden());
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.lookupSub?.unsubscribe());
     effect(() => {
       const t = val(this.trip);
       if (!t) return;
@@ -261,7 +293,7 @@ export class TripForm implements OnInit {
   }
 
   protected label(l: LocationResponse): string {
-    return `${l.campus} — ${l.ville} (${l.adresse})`;
+    return `${l.campus ? l.campus + ' — ' : ''}${l.ville} (${l.adresse})`;
   }
 
   protected submit(): void {
@@ -321,6 +353,8 @@ export class TripForm implements OnInit {
   protected openLocation(target: Target): void {
     this.locTarget = target;
     this.locForm.reset();
+    this.lookupSub?.unsubscribe();
+    this.lookup.set('idle');
     this.pin.set(null);
     this.pinMarker?.remove();
     this.pinMarker = undefined;
@@ -332,7 +366,11 @@ export class TripForm implements OnInit {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
       }).addTo(this.pinMap);
-      this.pinMap.on('click', (e: L.LeafletMouseEvent) => this.setPin([e.latlng.lat, e.latlng.lng]));
+      this.pinMap.on('click', (e: L.LeafletMouseEvent) => {
+        const at: [number, number] = [e.latlng.lat, e.latlng.lng];
+        this.setPin(at);
+        this.fillFrom(at);
+      });
     }
     this.pinMap.invalidateSize();
     this.pinMap.fitBounds(TUNISIA_BOUNDS);
@@ -350,8 +388,30 @@ export class TripForm implements OnInit {
     else this.pinMarker = L.circleMarker(at, { radius: 8, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(this.pinMap!);
   }
 
+  /** Fills the fields from the picked point; anything the user typed is kept. */
+  private fillFrom([lat, lon]: [number, number]): void {
+    this.lookupSub?.unsubscribe();
+    this.lookup.set('loading');
+    this.lookupSub = this.http
+      .get<ReversePlace>(NOMINATIM, { params: { format: 'jsonv2', 'accept-language': 'fr', zoom: 18, lat, lon } })
+      .pipe(timeout(8000))
+      .subscribe({
+        next: (place) => {
+          const found = placeFields(place);
+          for (const { name } of this.locFields) {
+            const c = this.locForm.controls[name];
+            if (c.dirty && c.value.trim()) continue;
+            c.reset(found[name]);
+          }
+          this.lookup.set(found.ville || found.adresse ? 'done' : 'failed');
+        },
+        error: () => this.lookup.set('failed'),
+      });
+  }
+
   protected addLocation(): void {
     if (!submittable(this.locForm)) return;
+    this.lookupSub?.unsubscribe();
     this.savingLoc.set(true);
     // Idempotent: an existing (campus, ville, adresse) comes back as is.
     const [latitude, longitude] = this.pin() ?? [];
