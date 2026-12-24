@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import tn.esprit.booking_service.client.TripClient;
+import tn.esprit.booking_service.client.UserClient;
 import tn.esprit.booking_service.dto.BookingRequest;
 import tn.esprit.booking_service.dto.TripInfo;
 import tn.esprit.booking_service.entity.Booking;
@@ -14,6 +15,7 @@ import tn.esprit.booking_service.enums.PaymentMethod;
 import tn.esprit.booking_service.enums.PaymentStatus;
 import tn.esprit.booking_service.event.BookingEventPublisher;
 import tn.esprit.booking_service.exception.ConflictException;
+import tn.esprit.booking_service.exception.ForbiddenException;
 import tn.esprit.booking_service.exception.NotFoundException;
 import tn.esprit.booking_service.repository.BookingRepository;
 import tn.esprit.booking_service.repository.PaymentRepository;
@@ -31,9 +33,15 @@ public class BookingService {
     private final PaymentRepository paymentRepository;
     private final RefundRepository refundRepository;
     private final TripClient tripClient;
+    private final UserClient userClient;
     private final BookingEventPublisher eventPublisher;
 
     public Booking create(BookingRequest request) {
+        // Un passager bloqué ne peut pas réserver (403)
+        if (!"ACTIVE".equals(userClient.currentUserStatus())) {
+            throw new ForbiddenException("Compte bloqué : réservation impossible");
+        }
+
         TripInfo trip = tripClient.getTrip(request.tripId());
 
         Booking booking = new Booking();

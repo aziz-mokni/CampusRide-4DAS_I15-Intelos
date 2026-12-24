@@ -19,9 +19,15 @@ public class GlobalExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
     }
 
-    /** trip-service refuse le jeton (absent, expire ou droits insuffisants) : on renvoie le meme code au lieu d'un 500. */
+    /** Regle metier : compte bloque, reservation interdite. */
+    @ExceptionHandler(ForbiddenException.class)
+    public ProblemDetail forbidden(ForbiddenException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.FORBIDDEN, e.getMessage());
+    }
+
+    /** Un service interne (Trajets ou Utilisateurs) refuse le jeton (absent, expire ou droits insuffisants) : meme code au lieu d'un 500. */
     @ExceptionHandler({HttpClientErrorException.Unauthorized.class, HttpClientErrorException.Forbidden.class})
-    public ProblemDetail tripAccessDenied(HttpClientErrorException e) {
-        return ProblemDetail.forStatusAndDetail(e.getStatusCode(), "Acces refuse par le service Trajets");
+    public ProblemDetail accessDenied(HttpClientErrorException e) {
+        return ProblemDetail.forStatusAndDetail(e.getStatusCode(), "Acces refuse par un service interne");
     }
 }
