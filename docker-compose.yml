@@ -241,6 +241,8 @@ services:
       DB_PASSWORD: booking_svc
       FAKE_TRIPS_ENABLED: "false"     # vrai trip-service
       TRIPS_URL: http://trip-service:8082
+      FAKE_USERS_ENABLED: "false"     # vrai user-auth-service
+      USERS_URL: http://user-auth-service:8081
     healthcheck:
       <<: *spring-health
       test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
@@ -249,6 +251,7 @@ services:
       rabbitmq: { condition: service_healthy }
       discovery-server: { condition: service_healthy }
       trip-service: { condition: service_healthy }
+      user-auth-service: { condition: service_healthy }
 
   # ─────────────── Réputation et Modération (Aziz) ───────────────
 
