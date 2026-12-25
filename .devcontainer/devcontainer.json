@@ -2,7 +2,7 @@
   "name": "CampusRide Codespaces",
   "image": "mcr.microsoft.com/devcontainers/universal:2",
   "features": {
-    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+    "ghcr.io/devcontainers/features/docker-in-docker:4": {}
   },
   "forwardPorts": [4200, 8180],
   "portsAttributes": {
