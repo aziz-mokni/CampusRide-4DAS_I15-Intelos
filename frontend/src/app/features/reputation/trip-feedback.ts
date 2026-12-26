@@ -6,6 +6,7 @@ import {
   Injector,
   afterNextRender,
   computed,
+  effect,
   inject,
   input,
   linkedSignal,
@@ -330,8 +331,21 @@ export class TripFeedback {
   protected readonly selectClass = inputVariants();
 
   protected readonly ct = httpResource<CompletedTrip>(() => `${API}/completed-trips/${this.trip().id}`);
-  // Backend gap: nothing consumes trip.completed yet, so a COMPLETED trip may have no record (404).
+  // Recorded from the trip.completed event: just after completion, or for a trip without passengers, there is none (404).
   protected readonly notRecorded = computed(() => status(this.ct.error()) === 404);
+  private retries = 0;
+
+  constructor() {
+    // The event may land just after this page asks: look again a few times.
+    effect((onCleanup) => {
+      if (this.ct.isLoading() || !this.notRecorded() || this.retries >= 3) return;
+      const timer = setTimeout(() => {
+        this.retries++;
+        this.ct.reload();
+      }, 1000);
+      onCleanup(() => clearTimeout(timer));
+    });
+  }
 
   /** The completed trip, only when the current user took part in it. */
   protected readonly data = computed(() => {

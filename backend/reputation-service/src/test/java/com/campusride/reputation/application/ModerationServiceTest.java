@@ -40,8 +40,9 @@ class ModerationServiceTest {
     }
 
     @Test
-    void suspensionIsOnlyShownByTheFrontend() {
+    void suspensionNotifiesWithoutBlockingTheAccount() {
         accept(SanctionType.SUSPENSION, Instant.now().plusSeconds(3600));
-        verifyNoInteractions(events);
+        verify(events).sanctionApplied(any());
+        verifyNoMoreInteractions(events);
     }
 }

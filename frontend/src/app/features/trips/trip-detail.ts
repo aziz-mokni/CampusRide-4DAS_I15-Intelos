@@ -198,8 +198,6 @@ export class TripDetail {
   protected close(): void {
     const status = this.closing();
     this.busy.set(true);
-    // ponytail: reputation needs POST /completed-trips {passengerIds} to unlock reviews, but no
-    // "bookings by trip" endpoint exists, so the frontend can't build it. Backend should emit it on COMPLETED.
     this.http.patch<TripResponse>(`${API}/trips/${this.id()}`, { status }).subscribe({
       next: (t) => {
         this.busy.set(false);

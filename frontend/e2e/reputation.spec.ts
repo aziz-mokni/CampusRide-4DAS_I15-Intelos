@@ -92,7 +92,8 @@ test.beforeAll(async () => {
   await bookConfirmed(x, t1);
   await bookConfirmed(v, t1);
   await ok(USERS.driver, 'PATCH', `/trips/${t1}`, { status: 'COMPLETED' });
-  await ok(USERS.driver, 'POST', '/completed-trips', { tripId: t1, driverId: SEED.driverId, passengerIds: [x.id, v.id], completedAt: new Date().toISOString() });
+  // Recorded by reputation from the trip.completed event
+  await expect(async () => void (await ok(USERS.driver, 'GET', `/completed-trips/${t1}`))).toPass({ timeout: 15_000 });
 
   const t2 = await driverTrip();
   await ok(USERS.driver, 'PATCH', `/trips/${t2}`, { status: 'COMPLETED' });

@@ -14,8 +14,8 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * Temporary entry point to create completed trips by hand.
- * TODO(events): replace POST with a consumer of trip.completed once RabbitMQ is wired.
+ * Completed trips are recorded from events (see TripEventsListener).
+ * POST stays for tests and for trips booked before that.
  */
 @RestController
 @RequestMapping("/api/v1/completed-trips")

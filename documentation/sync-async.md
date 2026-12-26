@@ -66,15 +66,16 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 | `booking.created` | Réservations | réserver | Trajets | tente de retirer les places |
 | `seats.reserved` | Trajets | places retirées | Réservations | réservation `CONFIRMED` |
 | `seats.rejected` | Trajets | plus assez de places | Réservations | réservation `REJECTED` |
-| `booking.confirmed` | Réservations | `seats.reserved` | Notifications | notification + e-mail |
+| `booking.confirmed` | Réservations | `seats.reserved` | Notifications, Réputation | notification + e-mail ; retient le passager du trajet |
 | `booking.rejected` | Réservations | `seats.rejected` | Notifications | notification + e-mail |
-| `booking.cancelled` | Réservations | annuler une réservation | Trajets, Notifications | rend les places ; notification + e-mail |
+| `booking.cancelled` | Réservations | annuler une réservation | Trajets, Notifications, Réputation | rend les places ; notification + e-mail ; oublie le passager |
 | `message.received` | Messagerie | envoyer un message | Notifications | notification (sans e-mail) |
-| `sanction.applied` | Réputation | avertissement donné par un admin | Notifications | notification + e-mail |
+| `sanction.applied` | Réputation | avertissement ou suspension décidés par un admin | Notifications | notification + e-mail |
 | `block.requested` | Réputation | bannissement décidé par un admin | Utilisateurs | bloque le compte, puis `user.blocked` |
 | `payment.completed` | Réservations | payer | Notifications | **aucun** (voir ci-dessous) |
-| `trip.cancelled` | Trajets | annuler un trajet, `user.blocked` | Notifications | **aucun** (voir ci-dessous) |
-| `trip.completed` | Trajets | terminer un trajet | personne | **aucun** |
+| `trip.cancelled` | Trajets | annuler un trajet, `user.blocked` | Notifications | notifie le conducteur seulement (voir ci-dessous) |
+| `trip.completed` | Trajets | terminer un trajet | Notifications, Réputation | notifie le conducteur ; ouvre les avis entre conducteur et passagers |
+| `review.published` | Réputation | publier un avis | Notifications | notification + e-mail à la personne évaluée |
 | `message.read` | Messagerie | lire une conversation | personne | **aucun** |
 
 ### Exemple : réserver une place
@@ -92,9 +93,9 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 
 ## Liens manquants (constatés dans le code)
 
-- **`review.published` n'est jamais publié** par Réputation : pas de notification pour un avis reçu.
-- **Une suspension ne publie rien** : le frontend la lit (`GET /users/{id}/sanctions`) et affiche la page « Compte suspendu » jusqu'à la date de fin. Les autres services ne la vérifient pas.
-- **`trip.completed` n'est pas consommé** : Réputation ne sait pas qu'un trajet est terminé. Il faut appeler `POST /completed-trips` à la main pour pouvoir laisser un avis.
-- **`payment.completed` et `trip.cancelled` ne notifient personne** : leur contenu n'a ni `userId` ni `passengerId`, donc Notifications ne trouve pas de destinataire. Les passagers d'un trajet annulé ne sont pas prévenus.
+- **Une suspension n'est appliquée que par le frontend** : la personne est notifiée (`sanction.applied`), puis le frontend lit `GET /users/{id}/sanctions` et affiche la page « Compte suspendu » jusqu'à la date de fin. Les autres services ne la vérifient pas.
+- **Réputation ne connaît que les réservations confirmées depuis qu'elle écoute `booking.confirmed`** : pour un trajet réservé avant, il faut encore appeler `POST /completed-trips` à la main.
+- **`payment.completed` ne notifie personne** : son contenu n'a ni `userId` ni `passengerId`, donc Notifications ne trouve pas de destinataire.
+- **Les passagers ne sont pas prévenus d'un trajet annulé ou terminé** : `trip.cancelled` et `trip.completed` ne contiennent que le conducteur.
 - `payment.failed` est écouté mais jamais publié.
 - La file `debug.all-events` reçoit une copie de tout et n'a aucun consommateur : elle grossit sans fin.

@@ -1,6 +1,7 @@
 package com.campusride.reputation.application;
 
 import com.campusride.reputation.application.port.CompletedTripRepository;
+import com.campusride.reputation.application.port.ReviewEvents;
 import com.campusride.reputation.application.port.ReviewRepository;
 import com.campusride.reputation.application.port.ScoreRepository;
 import com.campusride.reputation.domain.exception.ConflictException;
@@ -22,11 +23,14 @@ public class ReviewService {
     private final ReviewRepository reviews;
     private final CompletedTripRepository trips;
     private final ScoreRepository scores;
+    private final ReviewEvents events;
 
-    public ReviewService(ReviewRepository reviews, CompletedTripRepository trips, ScoreRepository scores) {
+    public ReviewService(ReviewRepository reviews, CompletedTripRepository trips, ScoreRepository scores,
+                         ReviewEvents events) {
         this.reviews = reviews;
         this.trips = trips;
         this.scores = scores;
+        this.events = events;
     }
 
     public Review publish(String tripId, String authorId, String targetId, int rating, String comment) {
@@ -38,6 +42,7 @@ public class ReviewService {
         }
         Review saved = reviews.save(Review.of(trip, authorId, targetId, rating, comment, Instant.now()));
         refreshScore(targetId);
+        events.reviewPublished(saved);
         return saved;
     }
 

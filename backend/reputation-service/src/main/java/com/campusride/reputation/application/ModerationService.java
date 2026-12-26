@@ -70,9 +70,9 @@ public class ModerationService {
         if (sanction != null) {
             sanction = sanctions.save(sanction);
             switch (sanction.type()) {
-                case WARNING -> events.sanctionApplied(sanction);
+                // A suspension is only announced: the frontend enforces it, with its own page until endDate
+                case WARNING, SUSPENSION -> events.sanctionApplied(sanction);
                 case BAN -> events.blockRequested(sanction);
-                case SUSPENSION -> { } // temporary: the frontend reads it and shows its own page until endDate
             }
         }
         return new Decision(report, sanction);

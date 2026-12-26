@@ -139,11 +139,15 @@ async function book(passenger, trip, method) {
   throw new Error(`booking ${b.id} still PENDING`);
 }
 
+/** Reputation opens the reviews by itself, from the booking.confirmed and trip.completed events. */
 async function complete(driver, trip, passengers) {
   await api(driver, 'PATCH', `/trips/${trip.id}`, { status: 'COMPLETED' });
-  await api(driver, 'POST', '/completed-trips', {
-    tripId: trip.id, driverId: driver.id, passengerIds: passengers.map((p) => p.id), completedAt: new Date().toISOString(),
-  });
+  for (let i = 0; i < 30; i++) {
+    const r = await http('GET', `${API}/completed-trips/${trip.id}`, { token: driver.token });
+    if (r.status === 200 && passengers.every((p) => r.body.passengerIds.includes(p.id))) return;
+    await sleep(1000);
+  }
+  throw new Error(`trip ${trip.id}: reviews not opened (is reputation-service up to date?)`);
 }
 
 const review = (author, target, trip, rating, comment) =>
