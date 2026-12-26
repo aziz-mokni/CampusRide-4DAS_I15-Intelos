@@ -2,7 +2,8 @@
 # Lancer :   docker compose up -d --build
 # Arrêter :  docker compose down            (ajouter -v pour effacer aussi les données)
 #
-# Entrée unique : la Gateway http://localhost:8080 (JWT Keycloak obligatoire)
+# Application : http://localhost:4200
+# Entrée unique des API : la Gateway http://localhost:8080 (JWT Keycloak obligatoire)
 # Eureka http://localhost:8761 · Console H2 (notifications) http://localhost:8085/h2-console · Keycloak http://localhost:8180 (admin/admin)
 # RabbitMQ http://localhost:15672 (guest/guest) · Mailpit http://localhost:8025 · pgAdmin http://localhost:5050
 #
@@ -343,6 +344,22 @@ services:
       reputation-service: { condition: service_healthy }
       notification-service: { condition: service_healthy }
       meeting-service: { condition: service_healthy }
+
+  # ─────────────── Frontend Angular (nginx) : http://localhost:4200 ───────────────
+
+  # Port 4200 obligatoire (redirections autorisées dans Keycloak), donc pas en même temps que `npm start` :
+  #   docker compose stop frontend   avant de développer
+  frontend:
+    <<: *infra
+    build: ./frontend
+    container_name: campusride-frontend
+    ports:
+      - "4200:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
 
   # ─────────────── Outils de dev ───────────────
 

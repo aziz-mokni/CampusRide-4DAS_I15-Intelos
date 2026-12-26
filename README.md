@@ -37,6 +37,19 @@ Socle commun (développé par toute l'équipe) : `api-gateway` (8080), `discover
 
 Spring Boot · Spring Cloud OpenFeign · Resilience4j · OpenAPI / Swagger · PostgreSQL · MongoDB · RabbitMQ · Keycloak (JWT) · Docker / Docker Compose · Angular · Clean Architecture.
 
+## Lancer l'application
+
+```bash
+docker compose up -d --build     # toute la plateforme, frontend compris : http://localhost:4200
+```
+
+Pour développer le frontend, libérer d'abord le port 4200 :
+
+```bash
+docker compose stop frontend
+cd frontend && npm install && npm start
+```
+
 ## Structure du dépôt
 
 ```text
