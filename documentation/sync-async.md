@@ -41,6 +41,7 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 | Trajets | Utilisateurs `GET /users/me` | « Mes trajets », modification d'un trajet |
 | Réservations | Utilisateurs `GET /users/me` | chaque appel `/bookings` (identité du passager) |
 | Réservations | Trajets `GET /trips/{id}` | créer une réservation (prix) |
+| Réputation | Utilisateurs `GET /users/me` | publier, modifier ou supprimer un avis ; signaler ; décider d'un signalement ; lire des sanctions (identité de l'appelant) |
 | Notifications | Utilisateurs `GET /users/me` | chaque appel `/notifications` |
 | Notifications | Utilisateurs `GET /users/{id}` | envoi d'un e-mail, en traitant un événement |
 
@@ -94,7 +95,7 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 ## Liens manquants (constatés dans le code)
 
 - **Une suspension n'est appliquée que par le frontend** : la personne est notifiée (`sanction.applied`), puis le frontend lit `GET /users/{id}/sanctions` et affiche la page « Compte suspendu » jusqu'à la date de fin. Les autres services ne la vérifient pas.
-- **Réputation ne connaît que les réservations confirmées depuis qu'elle écoute `booking.confirmed`** : pour un trajet réservé avant, il faut encore appeler `POST /completed-trips` à la main.
+- **Réputation ne connaît que les réservations confirmées depuis qu'elle écoute `booking.confirmed`** : pour un trajet réservé avant, un admin doit encore appeler `POST /completed-trips` à la main.
 - **`payment.completed` ne notifie personne** : son contenu n'a ni `userId` ni `passengerId`, donc Notifications ne trouve pas de destinataire.
 - **Les passagers ne sont pas prévenus d'un trajet annulé ou terminé** : `trip.cancelled` et `trip.completed` ne contiennent que le conducteur.
 - `payment.failed` est écouté mais jamais publié.

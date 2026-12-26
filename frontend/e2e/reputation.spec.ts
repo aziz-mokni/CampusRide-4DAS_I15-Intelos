@@ -102,7 +102,7 @@ test.beforeAll(async () => {
   // ponytail: synthetic tripIds — reputation does not check them against TRIPS.
   for (let i = 0; i < 12; i++) {
     const tripId = `qa-rep-${tag}-${i}`;
-    await ok(USERS.driver, 'POST', '/completed-trips', { tripId, driverId: SEED.driverId, passengerIds: [y.id], completedAt: new Date().toISOString() });
+    await ok(USERS.admin, 'POST', '/completed-trips', { tripId, driverId: SEED.driverId, passengerIds: [y.id], completedAt: new Date().toISOString() });
     await ok(USERS.driver, 'POST', '/reviews', { tripId, authorId: SEED.driverId, targetId: y.id, rating: (i % 5) + 1, comment: `Avis pagination ${i}` });
   }
 

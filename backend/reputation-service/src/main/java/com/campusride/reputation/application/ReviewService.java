@@ -54,16 +54,24 @@ public class ReviewService {
         return reviews.findByTargetId(userId, pageable);
     }
 
-    public Review edit(String id, int rating, String comment) {
-        Review updated = reviews.save(get(id).edit(rating, comment));
+    public Review edit(String id, String callerId, int rating, String comment) {
+        Review updated = reviews.save(writtenBy(callerId, id).edit(rating, comment));
         refreshScore(updated.targetId());
         return updated;
     }
 
-    public void delete(String id) {
-        Review review = get(id);
+    public void delete(String id, String callerId) {
+        Review review = writtenBy(callerId, id);
         reviews.deleteById(id);
         refreshScore(review.targetId());
+    }
+
+    private Review writtenBy(String callerId, String id) {
+        Review review = get(id);
+        if (!review.authorId().equals(callerId)) {
+            throw new ForbiddenException("Only the author can change or delete a review");
+        }
+        return review;
     }
 
     public Score scoreOf(String userId) {

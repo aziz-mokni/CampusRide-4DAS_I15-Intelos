@@ -264,6 +264,7 @@ services:
       - "8084:8084"
     environment:
       <<: [*jvm, *eureka, *rabbit, *keycloak]
+      USERS_URL: http://user-auth-service:8081   # identite de l'appelant (GET /users/me)
       MONGODB_URI: "mongodb://reputation_svc:reputation_svc@mongo:27017/reputation?maxPoolSize=10&connectTimeoutMS=10000&serverSelectionTimeoutMS=10000"
     healthcheck:
       <<: *spring-health

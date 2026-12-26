@@ -15,7 +15,7 @@ import java.util.List;
 
 /**
  * Completed trips are recorded from events (see TripEventsListener).
- * POST stays for tests and for trips booked before that.
+ * POST and DELETE stay for tests and for trips booked before that, admins only (see SecurityConfig).
  */
 @RestController
 @RequestMapping("/api/v1/completed-trips")

@@ -48,6 +48,9 @@ public class SecurityConfig {
                     // Any user can open a report; reading and deciding them (hence sanctioning) is for admins.
                     .requestMatchers(HttpMethod.POST, "/api/v1/reports").authenticated()
                     .requestMatchers("/api/v1/reports/**").hasRole("ADMIN")
+                    // Recorded from events: by hand, anyone could invent a trip and review its "participants".
+                    .requestMatchers(HttpMethod.GET, "/api/v1/completed-trips/**").authenticated()
+                    .requestMatchers("/api/v1/completed-trips/**").hasRole("ADMIN")
                     .anyRequest().authenticated())
                 .oauth2ResourceServer(oauth -> oauth
                     .jwt(jwt -> jwt.jwtAuthenticationConverter(keycloakJwtConverter())));

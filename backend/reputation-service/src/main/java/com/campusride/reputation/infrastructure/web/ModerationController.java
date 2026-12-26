@@ -7,6 +7,7 @@ import com.campusride.reputation.domain.model.ReportReason;
 import com.campusride.reputation.domain.model.ReportStatus;
 import com.campusride.reputation.domain.model.Sanction;
 import com.campusride.reputation.domain.model.SanctionType;
+import com.campusride.reputation.infrastructure.security.Caller;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -27,7 +28,7 @@ import java.util.List;
 @RequestMapping("/api/v1")
 class ModerationController {
 
-    // TODO(auth): reporterId / moderatorId will come from the JWT (ADMIN role: see SecurityConfig)
+    // reporterId / moderatorId only count when security is off: otherwise it is the caller (see Caller)
     record OpenReport(@NotBlank String reporterId, @NotBlank String reportedUserId, String tripId,
                       @NotNull ReportReason reason, @Size(max = 2000) String description) {}
 
@@ -36,14 +37,16 @@ class ModerationController {
     record SanctionRequest(@NotNull SanctionType type, @Size(max = 1000) String reason, Instant endDate) {}
 
     private final ModerationService moderation;
+    private final Caller caller;
 
-    ModerationController(ModerationService moderation) {
+    ModerationController(ModerationService moderation, Caller caller) {
         this.moderation = moderation;
+        this.caller = caller;
     }
 
     @PostMapping("/reports")
     ResponseEntity<Report> open(@Valid @RequestBody OpenReport body) {
-        Report report = moderation.report(body.reporterId(), body.reportedUserId(), body.tripId(), body.reason(), body.description());
+        Report report = moderation.report(caller.id(body.reporterId()), body.reportedUserId(), body.tripId(), body.reason(), body.description());
         var location = ServletUriComponentsBuilder.fromCurrentRequest().path("/{id}").buildAndExpand(report.id()).toUri();
         return ResponseEntity.created(location).body(report);
     }
@@ -62,7 +65,7 @@ class ModerationController {
     @PatchMapping("/reports/{id}")
     Decision decide(@PathVariable String id, @Valid @RequestBody DecideReport body) {
         SanctionRequest s = body.sanction();
-        return moderation.decide(id, body.status(), body.moderatorId(),
+        return moderation.decide(id, body.status(), caller.id(body.moderatorId()),
                 s == null ? null : s.type(), s == null ? null : s.reason(), s == null ? null : s.endDate());
     }
 
@@ -74,11 +77,14 @@ class ModerationController {
 
     @GetMapping("/sanctions/{id}")
     Sanction sanction(@PathVariable String id) {
-        return moderation.sanction(id);
+        Sanction sanction = moderation.sanction(id);
+        caller.requireSelfOrAdmin(sanction.userId());
+        return sanction;
     }
 
     @GetMapping("/users/{id}/sanctions")
     List<Sanction> sanctionsOf(@PathVariable String id) {
+        caller.requireSelfOrAdmin(id);
         return moderation.sanctionsOf(id);
     }
 }
