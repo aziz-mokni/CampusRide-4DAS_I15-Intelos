@@ -101,7 +101,13 @@ export const authGuard = createAuthGuard(async (_route, state, { authenticated, 
     await keycloak.login({ redirectUri: location.origin + state.url });
     return false;
   }
-  const me = await session.ensureMe();
+  let me: UserResponse | null;
+  try {
+    me = await session.ensureMe();
+  } catch {
+    // Throwing here would cancel the navigation and leave a blank page after login.
+    return router.createUrlTree(['/unavailable'], { queryParams: { from: state.url } });
+  }
   if (!me && !state.url.startsWith('/onboarding')) return router.parseUrl('/onboarding');
   if (!me) return true;
   await session.checkRestriction();

@@ -4,6 +4,7 @@ import { adminGuard, authGuard } from './core/auth';
 export const routes: Routes = [
   // Public
   { path: '', pathMatch: 'full', loadComponent: () => import('./features/landing/landing').then((m) => m.Landing) },
+  { path: 'unavailable', title: 'Service indisponible', loadComponent: () => import('./features/unavailable').then((m) => m.Unavailable) },
 
   // Everything else requires authentication (+ a USERS profile, see authGuard)
   {

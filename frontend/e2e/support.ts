@@ -17,5 +17,5 @@ export async function login(page: Page, username: string, path = '/trips'): Prom
   await page.locator('#password').fill(PASSWORD);
   await page.locator('#kc-login').click();
   await page.waitForURL((u) => u.host === 'localhost:4200');
-  await expect(page.locator('app-shell, app-landing').first()).toBeVisible();
+  await expect(page.locator('app-shell, app-landing, app-unavailable').first()).toBeVisible();
 }
