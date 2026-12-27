@@ -74,12 +74,12 @@ const SIZE = 20; // backend accepts 1..100
             <tbody z-table-body>
               @for (u of val(users)?.content ?? []; track u.id) {
                 <tr z-table-row>
-                  <td z-table-cell><a [routerLink]="['/users', u.id]" class="font-medium hover:underline">{{ u.firstName }} {{ u.lastName }}</a></td>
+                  <td z-table-cell><a [routerLink]="['/users', u.id]" class="font-medium whitespace-nowrap hover:underline"><span aria-hidden="true" class="mr-2 inline-grid size-8 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-800">{{ u.firstName.charAt(0) }}{{ u.lastName.charAt(0) }}</span>{{ u.firstName }} {{ u.lastName }}</a></td>
                   <td z-table-cell>{{ u.email }}</td>
                   <td z-table-cell>{{ u.profile.university ?? '—' }}</td>
-                  <td z-table-cell>{{ u.role === 'ADMIN' ? 'Admin' : 'Utilisateur' }}@if (u.driver) {<span class="text-muted-foreground"> · conducteur</span>}</td>
+                  <td z-table-cell><span class="rounded-full px-2.5 py-1 text-xs font-semibold" [class]="u.role === 'ADMIN' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-700'">{{ u.role === 'ADMIN' ? 'Admin' : 'Utilisateur' }}</span>@if (u.driver) {<span class="text-muted-foreground"> · conducteur</span>}</td>
                   <td z-table-cell>
-                    <z-badge [zType]="u.status === 'BLOCKED' ? 'destructive' : 'secondary'">{{ u.status === 'BLOCKED' ? 'Bloqué' : 'Actif' }}</z-badge>
+                    <z-badge [zType]="u.status === 'BLOCKED' ? 'destructive' : 'secondary'" [class]="u.status === 'BLOCKED' ? '' : 'bg-teal-100 text-teal-900'">{{ u.status === 'BLOCKED' ? 'Bloqué' : 'Actif' }}</z-badge>
                   </td>
                   <td z-table-cell>{{ day.format(date(u.createdAt)) }}</td>
                   <td z-table-cell class="text-right">
