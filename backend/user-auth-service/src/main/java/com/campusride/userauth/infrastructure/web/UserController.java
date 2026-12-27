@@ -4,6 +4,8 @@ import com.campusride.userauth.application.port.in.*;
 import com.campusride.userauth.domain.model.User;
 import com.campusride.userauth.domain.model.Vehicle;
 import com.campusride.userauth.infrastructure.web.dto.*;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
@@ -29,6 +31,11 @@ public class UserController {
     }
 
     @PostMapping
+    @Operation(summary = "Créer son profil, ou un compte complet avec mot de passe (administrateur)")
+    @ApiResponse(responseCode = "201", description = "Profil créé")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou invalide")
+    @ApiResponse(responseCode = "403", description = "Mot de passe fourni sans être administrateur")
+    @ApiResponse(responseCode = "409", description = "E-mail ou compte Keycloak déjà utilisé")
     public ResponseEntity<UserResponse> create(@Valid @RequestBody CreateUserRequest r,
                                                Authentication auth, @AuthenticationPrincipal Jwt jwt) {
         if (r.password() != null && !isAdmin(auth)) {
@@ -43,6 +50,10 @@ public class UserController {
 
     /** Liste paginée des utilisateurs (administrateur). */
     @GetMapping
+    @Operation(summary = "Lister les utilisateurs (administrateur)")
+    @ApiResponse(responseCode = "200", description = "Page d'utilisateurs")
+    @ApiResponse(responseCode = "400", description = "page ou size hors limites")
+    @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs")
     public PagedResponse<UserResponse> list(@RequestParam(defaultValue = "0") int page,
                                             @RequestParam(defaultValue = "20") int size) {
         if (page < 0 || size < 1 || size > 100) {
@@ -55,12 +66,18 @@ public class UserController {
 
     /** Profil de l'utilisateur connecté (identifié par le sujet du JWT). */
     @GetMapping("/me")
+    @Operation(summary = "Profil de l'utilisateur connecté")
+    @ApiResponse(responseCode = "200", description = "Profil")
+    @ApiResponse(responseCode = "404", description = "Profil pas encore créé")
     public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
         return WebMapper.toResponse(userUseCase.getByKeycloakId(jwt.getSubject()));
     }
 
     /** Recherche de conducteurs par nom, pour démarrer une conversation. */
     @GetMapping("/search")
+    @Operation(summary = "Rechercher des conducteurs par nom")
+    @ApiResponse(responseCode = "200", description = "Conducteurs trouvés, liste vide si aucun")
+    @ApiResponse(responseCode = "400", description = "Paramètre q absent")
     public List<UserSummaryResponse> searchDrivers(@RequestParam String q, @AuthenticationPrincipal Jwt jwt) {
         return userUseCase.searchDrivers(q, 20).stream()
                 .filter(u -> !u.getKeycloakId().equals(jwt.getSubject()))
@@ -69,16 +86,27 @@ public class UserController {
 
     /** Nom d'un utilisateur à partir de son identifiant Keycloak (titres de conversation). */
     @GetMapping("/by-keycloak/{sub}")
+    @Operation(summary = "Nom d'un utilisateur à partir de son identifiant Keycloak")
+    @ApiResponse(responseCode = "200", description = "Utilisateur")
+    @ApiResponse(responseCode = "404", description = "Utilisateur inconnu")
     public UserSummaryResponse byKeycloakId(@PathVariable String sub) {
         return WebMapper.toSummary(userUseCase.getByKeycloakId(sub));
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Consulter un utilisateur")
+    @ApiResponse(responseCode = "200", description = "Utilisateur")
+    @ApiResponse(responseCode = "404", description = "Utilisateur inconnu")
     public UserResponse get(@PathVariable String id) {
         return WebMapper.toResponse(userUseCase.getById(id));
     }
 
     @PutMapping("/{id}")
+    @Operation(summary = "Modifier un profil (propriétaire ou administrateur)")
+    @ApiResponse(responseCode = "200", description = "Profil modifié")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou invalide")
+    @ApiResponse(responseCode = "403", description = "Compte d'un autre utilisateur ou compte bloqué")
+    @ApiResponse(responseCode = "404", description = "Utilisateur inconnu")
     public UserResponse update(@PathVariable String id,
                                @Valid @RequestBody UpdateProfileRequest r,
                                Authentication auth, @AuthenticationPrincipal Jwt jwt) {
@@ -90,6 +118,10 @@ public class UserController {
 
     /** Supprime le compte (profil, véhicules et compte Keycloak) : le propriétaire ou un admin. */
     @DeleteMapping("/{id}")
+    @Operation(summary = "Supprimer un compte (propriétaire ou administrateur)")
+    @ApiResponse(responseCode = "204", description = "Compte supprimé")
+    @ApiResponse(responseCode = "403", description = "Compte d'un autre utilisateur")
+    @ApiResponse(responseCode = "404", description = "Utilisateur inconnu")
     public ResponseEntity<Void> delete(@PathVariable String id,
                                        Authentication auth, @AuthenticationPrincipal Jwt jwt) {
         checkOwnerOrAdmin(id, auth, jwt);
@@ -98,6 +130,12 @@ public class UserController {
     }
 
     @PostMapping("/{id}/vehicles")
+    @Operation(summary = "Ajouter un véhicule (propriétaire ou administrateur)")
+    @ApiResponse(responseCode = "201", description = "Véhicule ajouté")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou invalide")
+    @ApiResponse(responseCode = "403", description = "Compte d'un autre utilisateur ou compte bloqué")
+    @ApiResponse(responseCode = "404", description = "Utilisateur inconnu")
+    @ApiResponse(responseCode = "409", description = "Immatriculation déjà utilisée")
     public ResponseEntity<VehicleResponse> addVehicle(@PathVariable String id,
                                                       @Valid @RequestBody AddVehicleRequest r,
                                                       Authentication auth,
@@ -111,11 +149,20 @@ public class UserController {
     }
 
     @GetMapping("/{id}/vehicles")
+    @Operation(summary = "Véhicules d'un utilisateur")
+    @ApiResponse(responseCode = "200", description = "Véhicules, liste vide si aucun")
+    @ApiResponse(responseCode = "404", description = "Utilisateur inconnu")
     public List<VehicleResponse> vehicles(@PathVariable String id) {
         return vehicleUseCase.listVehicles(id).stream().map(WebMapper::toResponse).toList();
     }
 
     @PutMapping("/{id}/vehicles/{vehicleId}")
+    @Operation(summary = "Modifier un véhicule (propriétaire ou administrateur)")
+    @ApiResponse(responseCode = "200", description = "Véhicule modifié")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou invalide")
+    @ApiResponse(responseCode = "403", description = "Compte d'un autre utilisateur ou compte bloqué")
+    @ApiResponse(responseCode = "404", description = "Utilisateur ou véhicule inconnu")
+    @ApiResponse(responseCode = "409", description = "Immatriculation déjà utilisée")
     public VehicleResponse updateVehicle(@PathVariable String id,
                                          @PathVariable String vehicleId,
                                          @Valid @RequestBody UpdateVehicleRequest r,
@@ -126,6 +173,10 @@ public class UserController {
     }
 
     @DeleteMapping("/{id}/vehicles/{vehicleId}")
+    @Operation(summary = "Supprimer un véhicule (propriétaire ou administrateur)")
+    @ApiResponse(responseCode = "204", description = "Véhicule supprimé")
+    @ApiResponse(responseCode = "403", description = "Compte d'un autre utilisateur")
+    @ApiResponse(responseCode = "404", description = "Utilisateur ou véhicule inconnu")
     public ResponseEntity<Void> deleteVehicle(@PathVariable String id,
                                               @PathVariable String vehicleId,
                                               Authentication auth, @AuthenticationPrincipal Jwt jwt) {
@@ -135,6 +186,11 @@ public class UserController {
     }
 
     @PatchMapping("/{id}/status")
+    @Operation(summary = "Bloquer ou réactiver un compte (administrateur)")
+    @ApiResponse(responseCode = "200", description = "Statut modifié")
+    @ApiResponse(responseCode = "400", description = "Statut absent ou inconnu")
+    @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs")
+    @ApiResponse(responseCode = "404", description = "Utilisateur inconnu")
     public UserResponse changeStatus(@PathVariable String id,
                                      @Valid @RequestBody ChangeStatusRequest r) {
         return WebMapper.toResponse(userUseCase.changeStatus(id, r.status()));

@@ -6,6 +6,7 @@ import com.campusride.meeting.domain.model.Conversation;
 import com.campusride.meeting.domain.model.Message;
 import com.campusride.meeting.presentation.dto.*;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +41,10 @@ public class ConversationController {
     private final GetAttachmentUseCase getAttachment;
 
     @PostMapping
-    @Operation(summary = "Creer une conversation (201) ou retrouver celle qui existe deja avec les memes participants (200)")
+    @Operation(summary = "Créer une conversation, ou retrouver celle qui existe déjà avec les mêmes participants")
+    @ApiResponse(responseCode = "201", description = "Conversation créée")
+    @ApiResponse(responseCode = "200", description = "Conversation existante")
+    @ApiResponse(responseCode = "400", description = "Aucun autre participant")
     public ResponseEntity<ConversationResponse> create(@AuthenticationPrincipal Jwt jwt,
                                                        @Valid @RequestBody CreateConversationRequest request) {
         CreateConversationUseCase.Result result =
@@ -56,27 +60,38 @@ public class ConversationController {
     }
 
     @GetMapping
-    @Operation(summary = "Mes conversations, la plus recente en premier (200, 401)")
+    @Operation(summary = "Mes conversations, la plus récente en premier")
+    @ApiResponse(responseCode = "200", description = "Conversations, liste vide si aucune")
     public List<ConversationResponse> mine(@AuthenticationPrincipal Jwt jwt) {
         return listConversations.execute(jwt.getSubject()).stream()
                 .map(c -> ConversationResponse.from(c, jwt.getSubject())).toList();
     }
 
     @DeleteMapping("/{id}")
-    @Operation(summary = "Supprimer la conversation pour moi seulement (204, 401, 403, 404)")
+    @Operation(summary = "Supprimer la conversation pour moi seulement")
+    @ApiResponse(responseCode = "204", description = "Conversation supprimée")
+    @ApiResponse(responseCode = "403", description = "L'appelant ne participe pas à la conversation")
+    @ApiResponse(responseCode = "404", description = "Conversation inconnue")
     public ResponseEntity<Void> delete(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
         deleteConversation.execute(id, jwt.getSubject());
         return ResponseEntity.noContent().build();
     }
 
     @GetMapping("/{id}/messages")
-    @Operation(summary = "Historique du chat, marque les messages entrants comme lus et publie message.read (200, 401, 403, 404)")
+    @Operation(summary = "Historique du chat ; marque les messages reçus comme lus et publie message.read")
+    @ApiResponse(responseCode = "200", description = "Messages")
+    @ApiResponse(responseCode = "403", description = "L'appelant ne participe pas à la conversation")
+    @ApiResponse(responseCode = "404", description = "Conversation inconnue")
     public List<MessageResponse> messages(@AuthenticationPrincipal Jwt jwt, @PathVariable String id) {
         return getMessages.execute(id, jwt.getSubject()).stream().map(MessageResponse::from).toList();
     }
 
     @PostMapping("/{id}/messages")
-    @Operation(summary = "Envoyer un message texte, une photo ou une position (201 + Location, 400, 401, 403, 404)")
+    @Operation(summary = "Envoyer un message texte, une photo ou une position")
+    @ApiResponse(responseCode = "201", description = "Message envoyé")
+    @ApiResponse(responseCode = "400", description = "Contenu manquant ou invalide pour ce type de message")
+    @ApiResponse(responseCode = "403", description = "L'appelant ne participe pas à la conversation")
+    @ApiResponse(responseCode = "404", description = "Conversation inconnue")
     public ResponseEntity<MessageResponse> send(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
                                                 @Valid @RequestBody SendMessageRequest request) {
         Message m = sendMessage.execute(id, jwt.getSubject(), request.type(), request.text(),
@@ -87,14 +102,21 @@ public class ConversationController {
     }
 
     @PutMapping("/{id}/messages/{messageId}")
-    @Operation(summary = "Modifier mon message texte (200, 400, 401, 403, 404)")
+    @Operation(summary = "Modifier mon message texte")
+    @ApiResponse(responseCode = "200", description = "Message modifié")
+    @ApiResponse(responseCode = "400", description = "Texte vide, message supprimé ou qui n'est pas du texte")
+    @ApiResponse(responseCode = "403", description = "Message d'un autre participant")
+    @ApiResponse(responseCode = "404", description = "Conversation ou message inconnu")
     public MessageResponse edit(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
                                 @PathVariable String messageId, @Valid @RequestBody EditMessageRequest request) {
         return MessageResponse.from(editMessage.execute(id, jwt.getSubject(), messageId, request.text()));
     }
 
     @DeleteMapping("/{id}/messages/{messageId}")
-    @Operation(summary = "Supprimer mon message pour tout le monde (204, 401, 403, 404)")
+    @Operation(summary = "Supprimer mon message pour tout le monde")
+    @ApiResponse(responseCode = "204", description = "Message supprimé")
+    @ApiResponse(responseCode = "403", description = "Message d'un autre participant")
+    @ApiResponse(responseCode = "404", description = "Conversation ou message inconnu")
     public ResponseEntity<Void> removeMessage(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
                                               @PathVariable String messageId) {
         deleteMessage.execute(id, jwt.getSubject(), messageId);
@@ -102,7 +124,12 @@ public class ConversationController {
     }
 
     @PostMapping(value = "/{id}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @Operation(summary = "Envoyer une photo (JPEG, PNG, GIF, WebP, 5 Mo max) puis la poster avec type=IMAGE (201, 400, 403, 404)")
+    @Operation(summary = "Envoyer une photo (JPEG, PNG, GIF, WebP, 5 Mo max), à poster ensuite avec type=IMAGE")
+    @ApiResponse(responseCode = "201", description = "Photo enregistrée")
+    @ApiResponse(responseCode = "400", description = "Fichier vide ou format non accepté")
+    @ApiResponse(responseCode = "403", description = "L'appelant ne participe pas à la conversation")
+    @ApiResponse(responseCode = "404", description = "Conversation inconnue")
+    @ApiResponse(responseCode = "413", description = "Photo de plus de 5 Mo")
     public ResponseEntity<AttachmentResponse> upload(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
                                                      @RequestParam("file") MultipartFile file) throws IOException {
         Attachment a = uploadAttachment.execute(id, jwt.getSubject(), file.getBytes());
@@ -112,7 +139,10 @@ public class ConversationController {
     }
 
     @GetMapping("/{id}/attachments/{attachmentId}")
-    @Operation(summary = "Telecharger une photo de la conversation (200, 401, 403, 404)")
+    @Operation(summary = "Télécharger une photo de la conversation")
+    @ApiResponse(responseCode = "200", description = "Photo")
+    @ApiResponse(responseCode = "403", description = "L'appelant ne participe pas à la conversation")
+    @ApiResponse(responseCode = "404", description = "Conversation ou photo inconnue")
     public ResponseEntity<byte[]> attachment(@AuthenticationPrincipal Jwt jwt, @PathVariable String id,
                                              @PathVariable String attachmentId) {
         Attachment a = getAttachment.execute(id, attachmentId, jwt.getSubject());

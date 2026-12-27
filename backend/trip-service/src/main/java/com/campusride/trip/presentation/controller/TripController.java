@@ -6,6 +6,7 @@ import com.campusride.trip.domain.model.Location;
 import com.campusride.trip.domain.model.Trip;
 import com.campusride.trip.presentation.dto.*;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -44,7 +45,9 @@ public class TripController {
     private final UpdateTripUseCase updateTrip;
 
     @PostMapping("/locations")
-    @Operation(summary = "Creer un lieu de depart ou d'arrivee (201, 400, 401)")
+    @Operation(summary = "Créer un lieu de départ ou d'arrivée")
+    @ApiResponse(responseCode = "201", description = "Lieu créé")
+    @ApiResponse(responseCode = "400", description = "Champ manquant ou invalide")
     public ResponseEntity<LocationResponse> createLocation(@Valid @RequestBody CreateLocationRequest request) {
         Location created = createLocation.execute(
                 request.campus(), request.ville(), request.adresse(), request.latitude(), request.longitude());
@@ -54,13 +57,19 @@ public class TripController {
     }
 
     @GetMapping("/locations")
-    @Operation(summary = "Lister les lieux disponibles (200, 401)")
+    @Operation(summary = "Lister les lieux disponibles")
+    @ApiResponse(responseCode = "200", description = "Lieux")
     public List<LocationResponse> listLocations() {
         return listLocations.execute().stream().map(LocationResponse::from).toList();
     }
 
     @PostMapping
-    @Operation(summary = "Publier un trajet - conducteur verifie (201, 400, 401, 403)")
+    @Operation(summary = "Publier un trajet (conducteur vérifié)")
+    @ApiResponse(responseCode = "201", description = "Trajet publié")
+    @ApiResponse(responseCode = "400", description = "Champ invalide, ou lieux de départ et d'arrivée identiques")
+    @ApiResponse(responseCode = "403", description = "Compte bloqué, sans profil ou sans véhicule")
+    @ApiResponse(responseCode = "404", description = "Lieu de départ ou d'arrivée inconnu")
+    @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     public ResponseEntity<TripResponse> publish(
             @AuthenticationPrincipal Jwt jwt,
             @Valid @RequestBody CreateTripRequest request) {
@@ -78,7 +87,9 @@ public class TripController {
     }
 
     @GetMapping
-    @Operation(summary = "Rechercher des trajets PUBLISHED (200, 400)")
+    @Operation(summary = "Rechercher des trajets publiés")
+    @ApiResponse(responseCode = "200", description = "Trajets trouvés, liste vide si aucun")
+    @ApiResponse(responseCode = "400", description = "Filtre ou pagination invalide")
     public List<TripResponse> search(
             @RequestParam(required = false) String from,
             @RequestParam(required = false) String to,
@@ -96,7 +107,10 @@ public class TripController {
     }
 
     @GetMapping("/mine")
-    @Operation(summary = "Lister mes trajets en tant que conducteur, tous statuts confondus (200, 400, 401)")
+    @Operation(summary = "Lister mes trajets en tant que conducteur, tous statuts confondus")
+    @ApiResponse(responseCode = "200", description = "Mes trajets, liste vide si aucun")
+    @ApiResponse(responseCode = "400", description = "Filtre ou pagination invalide")
+    @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     public List<TripResponse> myTrips(
             @AuthenticationPrincipal Jwt jwt,
             @RequestParam(required = false) String from,
@@ -116,13 +130,21 @@ public class TripController {
     }
 
     @GetMapping("/{id}")
-    @Operation(summary = "Detail d'un trajet (200, 401, 404)")
+    @Operation(summary = "Détail d'un trajet")
+    @ApiResponse(responseCode = "200", description = "Trajet")
+    @ApiResponse(responseCode = "404", description = "Trajet inconnu")
     public TripResponse getById(@PathVariable String id) {
         return TripResponse.from(getTrip.execute(id));
     }
 
     @PatchMapping("/{id}")
-    @Operation(summary = "Modifier, annuler ou terminer un trajet (200, 400, 401, 403, 404, 409)")
+    @Operation(summary = "Modifier, annuler ou terminer un trajet (conducteur ou administrateur)")
+    @ApiResponse(responseCode = "200", description = "Trajet modifié")
+    @ApiResponse(responseCode = "400", description = "Champ ou statut invalide")
+    @ApiResponse(responseCode = "403", description = "Trajet d'un autre conducteur")
+    @ApiResponse(responseCode = "404", description = "Trajet ou lieu inconnu")
+    @ApiResponse(responseCode = "409", description = "Trajet déjà annulé ou terminé, ou modifié en même temps")
+    @ApiResponse(responseCode = "503", description = "Service Utilisateurs indisponible")
     public TripResponse update(
             @AuthenticationPrincipal Jwt jwt,
             Authentication authentication,

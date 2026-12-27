@@ -5,7 +5,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -60,8 +62,9 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.BAD_REQUEST, "validation-error", detail, req);
     }
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ProblemDetail badRequest(IllegalArgumentException e, HttpServletRequest req) {
+    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class,
+                       MissingServletRequestParameterException.class})
+    public ProblemDetail badRequest(Exception e, HttpServletRequest req) {
         return problem(HttpStatus.BAD_REQUEST, "bad-request", e.getMessage(), req);
     }
 
