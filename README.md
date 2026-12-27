@@ -16,7 +16,6 @@
 
 </div>
 
-> **Note :** la démo est hébergée sur GitHub Codespaces. Elle n'est accessible que lorsque le Codespace est démarré.
 
 ---
 
