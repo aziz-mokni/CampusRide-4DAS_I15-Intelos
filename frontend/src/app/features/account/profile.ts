@@ -37,9 +37,9 @@ import { ProfileFields, profileControls } from './profile-fields';
       <section aria-labelledby="pf-title" class="space-y-4">
         <h2 id="pf-title" class="text-lg font-semibold">Informations personnelles</h2>
         <p class="text-muted-foreground text-sm">E-mail : {{ me.email }}</p>
-        <form [formGroup]="profile" (ngSubmit)="saveProfile()" aria-labelledby="pf-title" class="grid gap-4 sm:grid-cols-2">
+        <form [formGroup]="profile" (ngSubmit)="saveProfile()" aria-labelledby="pf-title" class="bg-card grid gap-5 rounded-xl border p-6 shadow-sm sm:grid-cols-2">
           <app-profile-fields [controls]="profile.controls" />
-          <div class="sm:col-span-2">
+          <div class="flex justify-end border-t pt-5 sm:col-span-2">
             <button z-button type="submit" [zLoading]="savingProfile()" [zDisabled]="savingProfile()">Enregistrer le profil</button>
           </div>
         </form>

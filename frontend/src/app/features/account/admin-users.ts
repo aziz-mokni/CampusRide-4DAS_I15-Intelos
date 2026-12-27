@@ -26,12 +26,12 @@ const SIZE = 20; // backend accepts 1..100
     <div class="space-y-6">
       <h1 class="text-2xl font-semibold tracking-tight">Utilisateurs</h1>
 
-      <details class="rounded-lg border p-4">
-        <summary class="cursor-pointer font-medium">Créer un compte</summary>
+      <details class="bg-card rounded-xl border p-6 shadow-sm">
+        <summary class="text-primary cursor-pointer text-lg font-semibold">Créer un compte</summary>
         <p class="text-muted-foreground mt-2 text-sm">
           Crée le compte de connexion (identifiant = e-mail, rôle USER) et le profil. Communiquez le mot de passe à l'utilisateur.
         </p>
-        <form [formGroup]="form" (ngSubmit)="create()" aria-label="Créer un compte" class="mt-4 grid gap-4 sm:grid-cols-2">
+        <form [formGroup]="form" (ngSubmit)="create()" aria-label="Créer un compte" class="mt-6 grid gap-5 border-t pt-6 sm:grid-cols-2">
           <div class="grid content-start gap-1.5">
             <label for="email" class="text-sm font-medium">E-mail <span aria-hidden="true">*</span></label>
             <input z-input id="email" name="email" type="email" required maxlength="255" autocomplete="off"
@@ -46,7 +46,7 @@ const SIZE = 20; // backend accepts 1..100
             <app-field-error [control]="form.controls.password" id="password-err" />
           </div>
           <app-profile-fields [controls]="form.controls" [own]="false" />
-          <div class="sm:col-span-2">
+          <div class="flex justify-end border-t pt-5 sm:col-span-2">
             <button z-button type="submit" [zLoading]="creating()" [zDisabled]="creating()">Créer le compte</button>
           </div>
         </form>
