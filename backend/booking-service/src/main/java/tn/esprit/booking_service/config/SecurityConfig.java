@@ -34,7 +34,7 @@ public class SecurityConfig {
             http.authorizeHttpRequests(auth -> auth.anyRequest().permitAll());
         } else {
             http.authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/actuator/health/**", "/actuator/info", "/error",
+                    .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/actuator/info", "/error",
                             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                     .requestMatchers(HttpMethod.GET, "/api/v1/bookings").hasRole("ADMIN")
                     .anyRequest().authenticated())

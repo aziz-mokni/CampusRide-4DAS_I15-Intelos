@@ -88,6 +88,32 @@ class UserCrudTest {
     }
 
     @Test
+    void me_alignsStoredRoleWithTheToken() throws Exception {
+        createUser("kc-me-admin", "meadmin@esprit.tn");
+
+        mvc.perform(get("/api/v1/users/me").with(jwt().jwt(j -> j.subject("kc-me-admin"))
+                        .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("ADMIN"));
+    }
+
+    @Test
+    void invalidInput_returns400() throws Exception {
+        String userId = createUser("kc-bad", "bad@esprit.tn");
+
+        mvc.perform(put("/api/v1/users/" + userId)
+                        .with(jwt().jwt(j -> j.subject("kc-bad")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"firstName\":\"Nour\",\"lastName\":\"Nasfi\",\"phone\":\"abc\",\"photoUrl\":\"pas-un-lien\"}"))
+                .andExpect(status().isBadRequest());
+
+        mvc.perform(post("/api/v1/users/" + userId + "/vehicles")
+                        .with(jwt().jwt(j -> j.subject("kc-bad")))
+                        .contentType(MediaType.APPLICATION_JSON).content(vehicle("500 TUN 5", 50)))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void duplicatePlate_returns409() throws Exception {
         String a = createUser("kc-plate-a", "platea@esprit.tn");
         String b = createUser("kc-plate-b", "plateb@esprit.tn");

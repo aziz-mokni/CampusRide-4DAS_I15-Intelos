@@ -1,0 +1,27 @@
+# Prometheus : collecte les métriques de tous les microservices toutes les 15 s.
+# Les services ne sont pas listés à la main : Prometheus les découvre dans Eureka.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Tous les services enregistrés dans Eureka (USERS, TRIPS, BOOKINGS, REPUTATION, NOTIFICATIONS, MEETING, GATEWAY)
+  - job_name: microservices
+    # Format texte classique : accepté par toutes les versions de Spring Boot (évite l'erreur 406)
+    scrape_protocols: [PrometheusText0.0.4]
+    metrics_path: /actuator/prometheus
+    eureka_sd_configs:
+      - server: http://discovery-server:8761/eureka
+        refresh_interval: 30s
+    relabel_configs:
+      - source_labels: [__meta_eureka_app_name]
+        target_label: application
+
+  # Eureka lui-même ne s'enregistre pas : adresse fixe
+  - job_name: eureka
+    scrape_protocols: [PrometheusText0.0.4]
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["discovery-server:8761"]
+        labels:
+          application: DISCOVERY

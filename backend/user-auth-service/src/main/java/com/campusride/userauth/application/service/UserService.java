@@ -59,6 +59,12 @@ public class UserService implements ManageUserUseCase {
     }
 
     @Override
+    public User syncRole(String keycloakId, Role role) {
+        User user = getByKeycloakId(keycloakId);
+        return user.changeRole(role) ? users.save(user) : user;
+    }
+
+    @Override
     public List<User> list(int page, int size) {
         return users.findAll(page, size);
     }

@@ -43,7 +43,7 @@ public class SecurityConfig {
         } else {
             http
                 .authorizeHttpRequests(auth -> auth
-                    .requestMatchers("/actuator/health/**", "/actuator/info",
+                    .requestMatchers("/actuator/health/**", "/actuator/prometheus", "/actuator/info",
                                      "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                     // Any user can open a report; reading and deciding them (hence sanctioning) is for admins.
                     .requestMatchers(HttpMethod.POST, "/api/v1/reports").authenticated()

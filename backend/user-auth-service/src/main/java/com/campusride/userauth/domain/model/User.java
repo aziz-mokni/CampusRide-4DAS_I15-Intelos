@@ -35,6 +35,13 @@ public class User {
 
     public void activate() { this.status = UserStatus.ACTIVE; }
 
+    /** Aligne le rôle enregistré sur celui du JWT Keycloak. Renvoie true s'il a changé. */
+    public boolean changeRole(Role newRole) {
+        if (newRole == null || newRole == role) return false;
+        this.role = newRole;
+        return true;
+    }
+
     public void addVehicle(Vehicle vehicle) { vehicles.add(vehicle); }
 
     public Optional<Vehicle> findVehicle(String vehicleId) {

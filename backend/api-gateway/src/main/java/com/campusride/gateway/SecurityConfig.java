@@ -28,7 +28,7 @@ public class SecurityConfig {
 
         return http
                 .authorizeExchange(exchange -> exchange
-                        .pathMatchers("/actuator/health/**", "/actuator/info",
+                        .pathMatchers("/actuator/health/**", "/actuator/prometheus", "/actuator/info",
                                       "/swagger-ui.html", "/swagger-ui/**", "/webjars/**",
                                       "/v3/api-docs/**", "/docs/**", "/fallback/**").permitAll()
                         .anyExchange().authenticated())

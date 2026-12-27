@@ -1,6 +1,7 @@
 package com.campusride.userauth.infrastructure.web;
 
 import com.campusride.userauth.application.port.in.*;
+import com.campusride.userauth.domain.model.Role;
 import com.campusride.userauth.domain.model.User;
 import com.campusride.userauth.domain.model.Vehicle;
 import com.campusride.userauth.infrastructure.web.dto.*;
@@ -69,8 +70,10 @@ public class UserController {
     @Operation(summary = "Profil de l'utilisateur connecté")
     @ApiResponse(responseCode = "200", description = "Profil")
     @ApiResponse(responseCode = "404", description = "Profil pas encore créé")
-    public UserResponse me(@AuthenticationPrincipal Jwt jwt) {
-        return WebMapper.toResponse(userUseCase.getByKeycloakId(jwt.getSubject()));
+    public UserResponse me(@AuthenticationPrincipal Jwt jwt, Authentication auth) {
+        // Le rôle fait foi dans Keycloak (JWT) : on aligne la colonne role à chaque lecture du profil.
+        Role role = isAdmin(auth) ? Role.ADMIN : Role.USER;
+        return WebMapper.toResponse(userUseCase.syncRole(jwt.getSubject(), role));
     }
 
     /** Recherche de conducteurs par nom, pour démarrer une conversation. */

@@ -234,4 +234,26 @@ class UserServiceTest {
                 () -> service.changeStatus("zzz", UserStatus.BLOCKED));
         verify(events, never()).publishUserBlocked(any(User.class));
     }
+
+    // ---------- rôle aligné sur le JWT ----------
+
+    @Test
+    void syncRole_adminInToken_updatesStoredRole() {
+        User user = userWithStatus(UserStatus.ACTIVE);
+        when(users.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+
+        User synced = service.syncRole("kc-1", Role.ADMIN);
+
+        assertEquals(Role.ADMIN, synced.getRole());
+        verify(users).save(user);
+    }
+
+    @Test
+    void syncRole_sameRole_savesNothing() {
+        User user = userWithStatus(UserStatus.ACTIVE);
+        when(users.findByKeycloakId("kc-1")).thenReturn(Optional.of(user));
+
+        assertSame(user, service.syncRole("kc-1", Role.USER));
+        verify(users, never()).save(any(User.class));
+    }
 }

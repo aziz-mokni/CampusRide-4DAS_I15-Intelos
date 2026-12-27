@@ -6,6 +6,7 @@
 # Entrée unique des API : la Gateway http://localhost:8080 (JWT Keycloak obligatoire)
 # Eureka http://localhost:8761 · Console H2 (notifications) http://localhost:8085/h2-console · Keycloak http://localhost:8180 (admin/admin)
 # RabbitMQ http://localhost:15672 (guest/guest) · Mailpit http://localhost:8025 · pgAdmin http://localhost:5050
+# Monitoring : Prometheus http://localhost:9090 · Grafana http://localhost:3000 (admin/admin)
 #
 # Bases partagées : UN PostgreSQL (localhost:5433) et UN MongoDB (localhost:27018) pour toute la plateforme.
 # Chaque service a sa propre base et son propre utilisateur (postgres/init.sql, mongo/init.js),
@@ -363,6 +364,36 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
+
+  # ─────────────── Monitoring : Prometheus http://localhost:9090 · Grafana http://localhost:3000 (admin/admin) ───────────────
+
+  # Prometheus découvre les microservices dans Eureka et lit /actuator/prometheus toutes les 15 s
+  prometheus:
+    <<: *infra
+    image: prom/prometheus:v3.1.0
+    container_name: campusride-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      discovery-server: { condition: service_healthy }
+
+  # Grafana : source Prometheus et tableau de bord « CampusRide – microservices » chargés au démarrage
+  grafana:
+    <<: *infra
+    image: grafana/grafana:11.4.0
+    container_name: campusride-grafana
+    ports:
+      - "3000:3000"
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: admin
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
 
   # ─────────────── Outils de dev ───────────────
 
