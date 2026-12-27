@@ -29,6 +29,16 @@ public class BookingController {
                 .body(saved);
     }
 
+    @GetMapping
+    public tn.esprit.booking_service.dto.BookingPage listAll(
+            @RequestParam(required = false) tn.esprit.booking_service.enums.BookingStatus status,
+            @RequestParam(required = false) String tripId,
+            @RequestParam(required = false) String passengerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return bookingService.search(status, tripId, passengerId, page, size);
+    }
+
     @GetMapping("/{id}")
     public Booking getById(@PathVariable String id) {
         return bookingService.findOwned(id);
