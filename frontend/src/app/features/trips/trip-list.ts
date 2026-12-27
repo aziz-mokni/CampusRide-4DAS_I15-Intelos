@@ -29,10 +29,14 @@ const STATUS_FILTERS: { value: TripStatus | ''; label: string }[] = [
   { value: 'CANCELLED', label: 'Annulés' },
 ];
 
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideCalendar, lucideMapPin, lucideUsers, lucideWallet } from '@ng-icons/lucide';
+
 @Component({
   selector: 'app-trip-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ReactiveFormsModule, RouterLink, FORM_HELPERS, ZardButtonComponent, ZardBadgeComponent, ZardAlertComponent],
+  viewProviders: [provideIcons({ lucideMapPin, lucideCalendar, lucideWallet, lucideUsers })],
+  imports: [NgIcon, ReactiveFormsModule, RouterLink, FORM_HELPERS, ZardButtonComponent, ZardBadgeComponent, ZardAlertComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
       <h1 #heading tabindex="-1" class="text-2xl font-semibold tracking-tight outline-none">Trajets</h1>
@@ -101,14 +105,15 @@ const STATUS_FILTERS: { value: TripStatus | ''; label: string }[] = [
           @for (t of shown(); track t.id) {
             <li>
               <a [routerLink]="['/trips', t.id]"
-                 class="bg-card hover:bg-accent/50 focus-visible:ring-ring/50 block rounded-xl border p-4 outline-none focus-visible:ring-3">
+                 class="bg-card focus-visible:ring-ring/50 block rounded-2xl border border-t-4 border-t-indigo-600 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-xl outline-none focus-visible:ring-3 motion-reduce:transform-none">
                 <div class="flex items-start justify-between gap-2">
-                  <p class="font-medium">{{ place(t.departure) }} → {{ place(t.arrival) }}</p>
+                  <p class="text-base font-bold"><ng-icon name="lucideMapPin" aria-hidden="true" class="mr-1 align-[-2px]" />{{ place(t.departure) }} → {{ place(t.arrival) }}</p>
                   <z-badge [zType]="status[t.status].badge">{{ status[t.status].label }}</z-badge>
                 </div>
-                <p class="text-muted-foreground mt-1 text-sm">{{ fmtDate(t.date) }}</p>
+                <p class="text-muted-foreground mt-1 text-sm"><ng-icon name="lucideCalendar" aria-hidden="true" class="mr-1 align-[-2px]" />{{ fmtDate(t.date) }}</p>
                 <p class="mt-2 text-sm">
-                  <strong>{{ fmtPrice(t.prix) }}</strong> ·
+                  <strong class="mr-3 rounded-full bg-teal-100 px-3 py-1 text-teal-900"><ng-icon name="lucideWallet" aria-hidden="true" class="mr-1 align-[-2px]" />{{ fmtPrice(t.prix) }}</strong>
+                  <ng-icon name="lucideUsers" aria-hidden="true" class="mr-1 align-[-2px]" />
                   {{ t.places }} place{{ t.places > 1 ? 's' : '' }} restante{{ t.places > 1 ? 's' : '' }}
                 </p>
               </a>

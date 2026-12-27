@@ -114,6 +114,10 @@ async function createAccounts() {
       accounts[admin ? `${slug}Admin` : slug] = user;
     }
   }
+  // La base USERS doit afficher le meme role que Keycloak pour les comptes admin.
+  docker('exec', 'campusride-postgres', 'psql', '-U', 'postgres', '-d', 'campusride_users', '-v', 'ON_ERROR_STOP=1', '-qc',
+    "UPDATE users SET role = 'ADMIN' WHERE email LIKE '%.admin@campusride.test';");
+
   log(`Accounts: ${Object.keys(accounts).length} created`);
   return accounts;
 }

@@ -14,8 +14,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { provideIcons } from '@ng-icons/core';
-import { lucideTicket } from '@ng-icons/lucide';
+import { NgIcon, provideIcons } from '@ng-icons/core';
+import { lucideArmchair, lucideCalendar, lucideMapPin, lucideTicket } from '@ng-icons/lucide';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import { ZardBadgeComponent } from '@/shared/components/badge';
@@ -49,6 +49,7 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
   selector: 'app-my-bookings',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
+    NgIcon,
     ReactiveFormsModule,
     RouterLink,
     ZardBadgeComponent,
@@ -57,7 +58,7 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
     ZardSkeletonComponent,
     FORM_HELPERS,
   ],
-  viewProviders: [provideIcons({ lucideTicket })],
+  viewProviders: [provideIcons({ lucideTicket, lucideArmchair, lucideCalendar, lucideMapPin })],
   styles: `
     dialog:modal { overscroll-behavior: contain; }
     dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(0 0 0 / 0.5); }
@@ -94,7 +95,7 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
                       <h3 [id]="'bk-' + r.b.id" tabindex="-1" class="font-medium outline-none">
                         <a [routerLink]="['/trips', r.b.tripId]" class="hover:underline">
                           @if (r.trip) {
-                            {{ place(r.trip.departure) }} → {{ place(r.trip.arrival) }}
+                            <ng-icon name="lucideMapPin" aria-hidden="true" class="mr-1 align-[-2px]" />{{ place(r.trip.departure) }} → {{ place(r.trip.arrival) }}
                           } @else {
                             Trajet indisponible
                           }
@@ -102,9 +103,9 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
                       </h3>
                       <p class="text-muted-foreground text-sm">
                         @if (r.trip) {
-                          {{ dateTime(r.trip.date) }} ·
+                          <ng-icon name="lucideCalendar" aria-hidden="true" class="mr-1 align-[-2px]" />{{ dateTime(r.trip.date) }} ·
                         }
-                        {{ r.b.seats }} place(s) · {{ money(r.b.totalPrice) }}
+                        <ng-icon name="lucideArmchair" aria-hidden="true" class="mr-1 align-[-2px]" />{{ r.b.seats }} place(s) · <strong class="text-teal-700">{{ money(r.b.totalPrice) }}</strong>
                       </p>
                       <p class="text-muted-foreground text-xs">Réservée le {{ dateTime(r.b.createdAt) }}</p>
                     </div>

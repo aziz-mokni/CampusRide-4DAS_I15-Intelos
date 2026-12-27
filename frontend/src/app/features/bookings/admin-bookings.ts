@@ -39,6 +39,14 @@ interface View {
     <div class="space-y-6">
       <h1 class="text-2xl font-semibold tracking-tight">Toutes les réservations</h1>
 
+      @if (view(); as s) {
+        <div class="grid gap-4 sm:grid-cols-3">
+          <div class="rounded-2xl bg-indigo-700 p-5 text-white shadow-lg"><p class="text-sm">Réservations (filtre actuel)</p><p class="text-3xl font-extrabold">{{ s.total }}</p></div>
+          <div class="rounded-2xl bg-teal-700 p-5 text-white shadow-lg"><p class="text-sm">Places sur cette page</p><p class="text-3xl font-extrabold">{{ seats(s.rows) }}</p></div>
+          <div class="bg-card rounded-2xl border p-5 shadow-lg"><p class="text-muted-foreground text-sm">Montant sur cette page</p><p class="text-3xl font-extrabold">{{ money(amount(s.rows)) }}</p></div>
+        </div>
+      }
+
       <div class="grid max-w-xs gap-1.5">
         <label for="status" class="text-sm font-medium">Statut</label>
         <select #s id="status" [class]="field" (change)="filter(s.value)">
@@ -72,6 +80,7 @@ interface View {
                   <tr z-table-row>
                     <td z-table-cell>
                       <a [routerLink]="['/users', r.b.passengerId]" class="font-medium hover:underline">
+                        <span aria-hidden="true" class="mr-2 inline-grid size-8 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-800">{{ r.user ? r.user.firstName.charAt(0) + r.user.lastName.charAt(0) : '?' }}</span>
                         {{ r.user ? r.user.firstName + ' ' + r.user.lastName : 'Utilisateur inconnu' }}
                       </a>
                     </td>
@@ -126,6 +135,14 @@ export class AdminBookings {
         takeUntilDestroyed(),
       )
       .subscribe((v) => this.view.set(v));
+  }
+
+  protected seats(rows: Row[]): number {
+    return rows.reduce((n, r) => n + r.b.seats, 0);
+  }
+
+  protected amount(rows: Row[]): number {
+    return rows.reduce((n, r) => n + r.b.totalPrice, 0);
   }
 
   protected filter(status: string): void {

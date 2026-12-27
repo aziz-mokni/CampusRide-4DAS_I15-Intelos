@@ -26,12 +26,12 @@ const SIZE = 20; // backend accepts 1..100
     <div class="space-y-6">
       <h1 class="text-2xl font-semibold tracking-tight">Utilisateurs</h1>
 
-      <details class="rounded-lg border p-4">
-        <summary class="cursor-pointer font-medium">Créer un compte</summary>
+      <details class="bg-card rounded-xl border p-6 shadow-sm">
+        <summary class="text-primary cursor-pointer text-lg font-semibold">Créer un compte</summary>
         <p class="text-muted-foreground mt-2 text-sm">
           Crée le compte de connexion (identifiant = e-mail, rôle USER) et le profil. Communiquez le mot de passe à l'utilisateur.
         </p>
-        <form [formGroup]="form" (ngSubmit)="create()" aria-label="Créer un compte" class="mt-4 grid gap-4 sm:grid-cols-2">
+        <form [formGroup]="form" (ngSubmit)="create()" aria-label="Créer un compte" class="mt-6 grid gap-5 border-t pt-6 sm:grid-cols-2">
           <div class="grid content-start gap-1.5">
             <label for="email" class="text-sm font-medium">E-mail <span aria-hidden="true">*</span></label>
             <input z-input id="email" name="email" type="email" required maxlength="255" autocomplete="off"
@@ -46,7 +46,7 @@ const SIZE = 20; // backend accepts 1..100
             <app-field-error [control]="form.controls.password" id="password-err" />
           </div>
           <app-profile-fields [controls]="form.controls" [own]="false" />
-          <div class="sm:col-span-2">
+          <div class="flex justify-end border-t pt-5 sm:col-span-2">
             <button z-button type="submit" [zLoading]="creating()" [zDisabled]="creating()">Créer le compte</button>
           </div>
         </form>
@@ -74,12 +74,12 @@ const SIZE = 20; // backend accepts 1..100
             <tbody z-table-body>
               @for (u of val(users)?.content ?? []; track u.id) {
                 <tr z-table-row>
-                  <td z-table-cell><a [routerLink]="['/users', u.id]" class="font-medium hover:underline">{{ u.firstName }} {{ u.lastName }}</a></td>
+                  <td z-table-cell><a [routerLink]="['/users', u.id]" class="font-medium whitespace-nowrap hover:underline"><span aria-hidden="true" class="mr-2 inline-grid size-8 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-800">{{ u.firstName.charAt(0) }}{{ u.lastName.charAt(0) }}</span>{{ u.firstName }} {{ u.lastName }}</a></td>
                   <td z-table-cell>{{ u.email }}</td>
                   <td z-table-cell>{{ u.profile.university ?? '—' }}</td>
-                  <td z-table-cell>{{ u.role === 'ADMIN' ? 'Admin' : 'Utilisateur' }}@if (u.driver) {<span class="text-muted-foreground"> · conducteur</span>}</td>
+                  <td z-table-cell><span class="rounded-full px-2.5 py-1 text-xs font-semibold" [class]="u.role === 'ADMIN' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-700'">{{ u.role === 'ADMIN' ? 'Admin' : 'Utilisateur' }}</span>@if (u.driver) {<span class="text-muted-foreground"> · conducteur</span>}</td>
                   <td z-table-cell>
-                    <z-badge [zType]="u.status === 'BLOCKED' ? 'destructive' : 'secondary'">{{ u.status === 'BLOCKED' ? 'Bloqué' : 'Actif' }}</z-badge>
+                    <z-badge [zType]="u.status === 'BLOCKED' ? 'destructive' : 'secondary'" [class]="u.status === 'BLOCKED' ? '' : 'bg-teal-100 text-teal-900'">{{ u.status === 'BLOCKED' ? 'Bloqué' : 'Actif' }}</z-badge>
                   </td>
                   <td z-table-cell>{{ day.format(date(u.createdAt)) }}</td>
                   <td z-table-cell class="text-right">

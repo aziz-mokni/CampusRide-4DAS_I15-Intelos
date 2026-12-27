@@ -11,8 +11,8 @@ export function profileControls(fb: NonNullableFormBuilder) {
   return {
     firstName: fb.control('', [V.notBlank, Validators.maxLength(255)]),
     lastName: fb.control('', [V.notBlank, Validators.maxLength(255)]),
-    phone: fb.control('', V.phone),
-    university: fb.control('', Validators.maxLength(255)),
+    phone: fb.control('', [V.notBlank, Validators.pattern(/^\s*[2579]\d\s?\d{3}\s?\d{3}\s*$/)]),
+    university: fb.control('', [V.notBlank, Validators.maxLength(255)]),
     photoUrl: fb.control('', [Validators.maxLength(255), Validators.pattern(/^https?:\/\/\S+$/i)]),
     bio: fb.control('', Validators.maxLength(1000)),
   };
@@ -24,6 +24,11 @@ export function profileControls(fb: NonNullableFormBuilder) {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, ZardInputComponent, ZardTextareaComponent, FORM_HELPERS],
   host: { class: 'contents' },
+  styles: `
+    input, textarea { border-radius: 0.6rem; transition: border-color 0.15s, box-shadow 0.15s; }
+    input:focus, textarea:focus { box-shadow: 0 0 0 3px rgb(37 99 235 / 0.18); }
+    input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: #dc2626; background: rgb(220 38 38 / 0.04); }
+  `,
   template: `
     @let f = controls();
     <div class="grid content-start gap-1.5">
@@ -39,14 +44,15 @@ export function profileControls(fb: NonNullableFormBuilder) {
       <app-field-error [control]="f.lastName" id="lastName-err" />
     </div>
     <div class="grid content-start gap-1.5">
-      <label for="phone" class="text-sm font-medium">Téléphone</label>
-      <input z-input id="phone" name="phone" type="tel" inputmode="tel" maxlength="20" [attr.autocomplete]="own() ? 'tel' : 'off'"
-        aria-describedby="phone-err" [formControl]="f.phone" />
+      <label for="phone" class="text-sm font-medium">Téléphone <span aria-hidden="true">*</span></label>
+      <input z-input id="phone" name="phone" type="tel" inputmode="tel" required maxlength="10" placeholder="50 123 456" [attr.autocomplete]="own() ? 'tel' : 'off'"
+        aria-describedby="phone-hint phone-err" [formControl]="f.phone" />
+      <p id="phone-hint" class="text-muted-foreground text-xs">8 chiffres commençant par 2, 5, 7 ou 9.</p>
       <app-field-error [control]="f.phone" id="phone-err" />
     </div>
     <div class="grid content-start gap-1.5">
-      <label for="university" class="text-sm font-medium">Université</label>
-      <input z-input id="university" name="university" maxlength="255" [attr.autocomplete]="own() ? 'organization' : 'off'"
+      <label for="university" class="text-sm font-medium">Université <span aria-hidden="true">*</span></label>
+      <input z-input id="university" name="university" required maxlength="255" placeholder="ESPRIT" [attr.autocomplete]="own() ? 'organization' : 'off'"
         aria-describedby="university-err" [formControl]="f.university" />
       <app-field-error [control]="f.university" id="university-err" />
     </div>
