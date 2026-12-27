@@ -20,7 +20,7 @@ import { Toaster } from '../../core/toast';
     <section aria-labelledby="new-h" class="mx-auto max-w-3xl">
       <div class="mb-4 flex items-center gap-3">
         <a routerLink="/messages" class="text-muted-foreground text-sm hover:underline">← Messages</a>
-        <h1 id="new-h" class="text-2xl font-semibold tracking-tight">Nouvelle conversation</h1>
+        <h1 id="new-h" class="text-3xl font-medium tracking-tight">Nouvelle conversation</h1>
       </div>
 
       <label for="driver-q" class="mb-1 block text-sm font-medium">Rechercher un conducteur par nom</label>
@@ -38,7 +38,7 @@ import { Toaster } from '../../core/toast';
         @if (searching()) {
           <p role="status" class="text-muted-foreground text-sm">Recherche…</p>
         } @else if (results().length) {
-          <ul class="divide-y rounded-lg border">
+          <ul class="bg-card divide-y rounded-xl border overflow-hidden">
             @for (u of results(); track u.id) {
               <li class="flex items-center justify-between gap-3 p-3">
                 <span class="font-medium">{{ name(u) }}</span>

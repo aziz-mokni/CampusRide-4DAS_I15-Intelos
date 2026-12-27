@@ -18,7 +18,7 @@ import { ProfileFields, profileControls } from './profile-fields';
   template: `
     <section aria-labelledby="onb-title" class="mx-auto max-w-2xl space-y-6">
       <div>
-        <h1 id="onb-title" class="text-2xl font-semibold tracking-tight">Bienvenue sur CampusRide</h1>
+        <h1 id="onb-title" class="text-3xl font-medium tracking-tight">Bienvenue sur CampusRide</h1>
         <p class="text-muted-foreground mt-1">Complétez votre profil pour commencer à voyager.</p>
       </div>
       <form [formGroup]="form" (ngSubmit)="submit()" class="grid gap-4 sm:grid-cols-2">

@@ -10,7 +10,7 @@ import { ZardButtonComponent } from '@/shared/components/button';
   imports: [ZardButtonComponent],
   template: `
     <main aria-labelledby="unavailable-title" class="mx-auto max-w-xl px-4 py-14">
-      <h1 id="unavailable-title" class="text-2xl font-semibold tracking-tight">CampusRide est momentanément indisponible</h1>
+      <h1 id="unavailable-title" class="text-3xl font-medium tracking-tight">CampusRide est momentanément indisponible</h1>
       <p class="mt-3">Vous êtes bien connecté, mais votre profil n'a pas pu être chargé. Réessayez dans une minute.</p>
       <button z-button type="button" class="mt-6" [zLoading]="retrying()" [zDisabled]="retrying()" (click)="retry()">Réessayer</button>
     </main>

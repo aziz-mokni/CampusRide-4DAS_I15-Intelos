@@ -78,25 +78,36 @@
 <body id="keycloak-bg" class="cr-body">
 <div class="cr-layout">
   <aside class="cr-brand" aria-label="CampusRide">
-    <p class="cr-logo cr-logo--light"><span class="cr-logo__mark" aria-hidden="true">
+    <p class="cr-logo"><span class="cr-logo__mark" aria-hidden="true">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="6" r="2.5"/><path d="M8.5 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.5" stroke-dasharray="3 3"/>
           </svg>
         </span>CampusRide</p>
     <div class="cr-brand__copy">
-      <p class="cr-eyebrow">Covoiturage étudiant en Tunisie</p>
-      <p class="cr-headline">Partagez la route vers votre campus.</p>
+      <p class="cr-headline">Partagez la route vers votre campus</p>
       <ul class="cr-points">
-        <li>Trouvez un trajet entre votre ville et votre université.</li>
-        <li>Proposez vos places libres à d'autres étudiants.</li>
-        <li>Suivez le trajet en direct et notez votre expérience.</li>
+        <li>Trouvez un trajet entre votre ville et votre université</li>
+        <li>Proposez vos places libres à d'autres étudiants</li>
+        <li>Suivez le trajet en direct et notez votre expérience</li>
       </ul>
     </div>
-    <p class="cr-brand__foot">CampusRide · Tunisie</p>
-    <svg class="cr-route" viewBox="0 0 400 400" aria-hidden="true" focusable="false">
-      <path d="M-20 360 C 80 300, 60 200, 160 190 S 300 120, 420 40" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="10 12" stroke-linecap="round"/>
-      <circle cx="160" cy="190" r="7" fill="currentColor"/>
+    <#-- Même route que la page d'accueil (landing.ts). -->
+    <svg class="cr-route" viewBox="0 30 600 440" aria-hidden="true" focusable="false">
+      <g fill="none" stroke-linecap="round">
+        <path d="M80 420 C 260 420, 200 250, 330 250 S 400 80, 520 80" stroke="#2b2e33" stroke-width="84"/>
+        <path d="M80 420 C 260 420, 200 250, 330 250 S 400 80, 520 80" stroke="#fff" stroke-width="70"/>
+        <path d="M80 420 C 260 420, 200 250, 330 250 S 400 80, 520 80" stroke="#2b2e33" stroke-width="64"/>
+        <path d="M80 420 C 260 420, 200 250, 330 250 S 400 80, 520 80" stroke="#fff" stroke-width="5" stroke-dasharray="22 22" stroke-linecap="butt"/>
+      </g>
+      <g transform="translate(330 250) rotate(-6)">
+        <rect x="-34" y="-19" width="68" height="38" rx="12" fill="#f6b70e"/>
+        <rect x="4" y="-13" width="13" height="26" rx="4" fill="#2b2e33"/>
+        <rect x="-23" y="-12" width="9" height="24" rx="3" fill="#2b2e33"/>
+      </g>
+      <g fill="#005b9a" stroke="#fff" stroke-width="6"><circle cx="80" cy="420" r="40"/><circle cx="520" cy="80" r="40"/></g>
+      <g fill="#fff"><circle cx="80" cy="420" r="13"/><circle cx="520" cy="80" r="13"/></g>
     </svg>
+    <p class="cr-brand__foot">Covoiturage étudiant en Tunisie</p>
   </aside>
 
   <main class="cr-main">

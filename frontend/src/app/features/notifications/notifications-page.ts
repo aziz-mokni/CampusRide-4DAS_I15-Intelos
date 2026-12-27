@@ -15,7 +15,7 @@ import { NotificationsStore, TYPE_META, formatDate } from './notifications.store
   template: `
     <section aria-labelledby="notif-h" class="mx-auto max-w-3xl">
       <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h1 id="notif-h" class="text-2xl font-semibold tracking-tight">Notifications</h1>
+        <h1 id="notif-h" class="text-3xl font-medium tracking-tight">Notifications</h1>
         <button z-button zType="outline" type="button" (click)="store.markAllRead()" [zDisabled]="!store.unreadCount()">
           <ng-icon name="lucideCheckCheck" aria-hidden="true" /> Tout marquer comme lu
         </button>
@@ -44,7 +44,7 @@ import { NotificationsStore, TYPE_META, formatDate } from './notifications.store
       @if (!store.loaded()) {
         <p class="text-muted-foreground" role="status">Chargement…</p>
       } @else if (visible().length) {
-        <ul class="divide-y rounded-lg border">
+        <ul class="bg-card divide-y rounded-xl border overflow-hidden">
           @for (n of visible(); track n.id) {
             <li class="flex items-start gap-3 p-3" [class.bg-muted]="n.status === 'SENT'">
               <ng-icon [name]="meta[n.type].icon" aria-hidden="true" class="text-muted-foreground mt-1 shrink-0" />

@@ -14,8 +14,8 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideArmchair, lucideCalendar, lucideMapPin, lucideTicket } from '@ng-icons/lucide';
+import { provideIcons } from '@ng-icons/core';
+import { lucideTicket } from '@ng-icons/lucide';
 import { catchError, forkJoin, of, switchMap } from 'rxjs';
 
 import { ZardBadgeComponent } from '@/shared/components/badge';
@@ -49,7 +49,6 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
   selector: 'app-my-bookings',
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    NgIcon,
     ReactiveFormsModule,
     RouterLink,
     ZardBadgeComponent,
@@ -58,16 +57,16 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
     ZardSkeletonComponent,
     FORM_HELPERS,
   ],
-  viewProviders: [provideIcons({ lucideTicket, lucideArmchair, lucideCalendar, lucideMapPin })],
+  viewProviders: [provideIcons({ lucideTicket })],
   styles: `
     dialog:modal { overscroll-behavior: contain; }
     dialog::backdrop { overflow: hidden; overscroll-behavior: contain; background: rgb(0 0 0 / 0.5); }
   `,
   template: `
-    <h1 #heading tabindex="-1" class="mb-6 text-2xl font-semibold tracking-tight outline-none">Mes réservations</h1>
+    <h1 #heading tabindex="-1" class="mb-6 text-3xl font-medium tracking-tight outline-none">Mes réservations</h1>
 
     @if (loadError()) {
-      <div role="alert" class="border-destructive flex flex-col items-start gap-3 rounded-lg border p-4">
+      <div role="alert" class="bg-card border-destructive flex flex-col items-start gap-3 rounded-xl border p-4">
         <p>Impossible de charger vos réservations : {{ loadError() }}</p>
         <button z-button zType="outline" type="button" (click)="load()">Réessayer</button>
       </div>
@@ -86,16 +85,16 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
       @for (group of groups(); track group.title) {
         @if (group.rows.length) {
           <section [attr.aria-labelledby]="group.id" class="mb-8">
-            <h2 [id]="group.id" class="mb-3 text-lg font-semibold">{{ group.title }} ({{ group.rows.length }})</h2>
+            <h2 [id]="group.id" class="mb-3 text-lg font-medium">{{ group.title }} ({{ group.rows.length }})</h2>
             <ul class="flex flex-col gap-3">
               @for (r of group.rows; track r.b.id) {
                 <li>
-                  <article class="bg-card text-card-foreground flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center">
+                  <article class="bg-card text-card-foreground flex flex-col gap-3 rounded-xl border p-4 sm:flex-row sm:items-center">
                     <div class="flex flex-1 flex-col gap-1">
                       <h3 [id]="'bk-' + r.b.id" tabindex="-1" class="font-medium outline-none">
                         <a [routerLink]="['/trips', r.b.tripId]" class="hover:underline">
                           @if (r.trip) {
-                            <ng-icon name="lucideMapPin" aria-hidden="true" class="mr-1 align-[-2px]" />{{ place(r.trip.departure) }} → {{ place(r.trip.arrival) }}
+                            {{ place(r.trip.departure) }} → {{ place(r.trip.arrival) }}
                           } @else {
                             Trajet indisponible
                           }
@@ -103,9 +102,9 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
                       </h3>
                       <p class="text-muted-foreground text-sm">
                         @if (r.trip) {
-                          <ng-icon name="lucideCalendar" aria-hidden="true" class="mr-1 align-[-2px]" />{{ dateTime(r.trip.date) }} ·
+                          {{ dateTime(r.trip.date) }} ·
                         }
-                        <ng-icon name="lucideArmchair" aria-hidden="true" class="mr-1 align-[-2px]" />{{ r.b.seats }} place(s) · <strong class="text-teal-700">{{ money(r.b.totalPrice) }}</strong>
+                        {{ r.b.seats }} place(s) · <strong class="text-foreground font-medium">{{ money(r.b.totalPrice) }}</strong>
                       </p>
                       <p class="text-muted-foreground text-xs">Réservée le {{ dateTime(r.b.createdAt) }}</p>
                     </div>
@@ -136,9 +135,9 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
       }
     }
 
-    <dialog #cancelDlg aria-labelledby="cancel-title" closedby="any" (close)="onCancelClose()" class="bg-card text-card-foreground m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border p-6 shadow-lg">
+    <dialog #cancelDlg aria-labelledby="cancel-title" closedby="any" (close)="onCancelClose()" class="bg-card text-card-foreground m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border p-6 shadow-lg">
       @if (cancelling(); as r) {
-        <h1 id="cancel-title" class="mb-2 text-lg font-semibold">Annuler cette réservation ?</h1>
+        <h1 id="cancel-title" class="mb-2 text-lg font-medium">Annuler cette réservation ?</h1>
         <p class="text-muted-foreground mb-4 text-sm">
           {{ r.b.seats }} place(s) · {{ money(r.b.totalPrice) }}.
           @if (r.payment?.status === 'COMPLETED') {
@@ -153,9 +152,9 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
       }
     </dialog>
 
-    <dialog #payDlg aria-labelledby="pay-title" class="bg-card text-card-foreground m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border p-6 shadow-lg">
+    <dialog #payDlg aria-labelledby="pay-title" class="bg-card text-card-foreground m-auto w-[min(28rem,calc(100vw-2rem))] rounded-xl border p-6 shadow-lg">
       @if (paying(); as r) {
-        <h1 id="pay-title" class="mb-4 text-lg font-semibold">Payer {{ money(r.b.totalPrice) }}</h1>
+        <h1 id="pay-title" class="mb-4 text-lg font-medium">Payer {{ money(r.b.totalPrice) }}</h1>
         <form [formGroup]="payForm" (ngSubmit)="pay()" aria-labelledby="pay-title" class="flex flex-col gap-4">
           <fieldset aria-describedby="method-err" class="flex flex-col gap-2">
             <legend class="mb-2 text-sm font-medium">Mode de paiement <span aria-hidden="true">*</span></legend>

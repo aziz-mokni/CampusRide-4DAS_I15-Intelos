@@ -35,7 +35,7 @@ const localNow = () => {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, FORM_HELPERS, ZardBadgeComponent, ZardButtonComponent, ZardTextareaComponent],
   template: `
-    <h1 class="text-2xl font-semibold">Signalements</h1>
+    <h1 class="text-3xl font-medium tracking-tight">Signalements</h1>
 
     <search class="mt-4">
       <form (submit)="$event.preventDefault(); applyFilter()" class="flex flex-wrap items-end gap-2">
@@ -65,7 +65,7 @@ const localNow = () => {
       } @else {
         <ul class="mt-4 space-y-3" [attr.aria-busy]="list.isLoading()">
           @for (r of p.content; track r.id) {
-            <li class="rounded-lg border p-4">
+            <li class="bg-card rounded-xl border p-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-medium">
                   {{ reasons[r.reason] }} —
@@ -115,7 +115,7 @@ const localNow = () => {
     }
 
     <dialog #dlg [class]="dialogClass" aria-labelledby="accept-title" aria-describedby="accept-desc">
-      <h1 id="accept-title" class="text-lg font-semibold">Accepter le signalement</h1>
+      <h1 id="accept-title" class="text-lg font-medium">Accepter le signalement</h1>
       <p id="accept-desc" class="text-muted-foreground mt-1 text-sm">
         Décision définitive : le signalement comptera dans le score de confiance de
         {{ accepting() ? people.name(accepting()!.reportedUserId) : '' }}.

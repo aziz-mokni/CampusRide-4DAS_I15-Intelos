@@ -107,11 +107,11 @@ test.describe('search /trips', () => {
     await page.getByRole('button', { name: 'Effacer' }).click();
     await expect(page).not.toHaveURL(/date=/);
     await page.getByLabel('Départ').fill('Ghazela');
-    await page.getByLabel('Prix max (TND)').fill('6');
+    await page.getByLabel('Prix max (DT)').fill('6');
     await page.getByRole('button', { name: 'Rechercher' }).click();
     await expect(page).toHaveURL(/maxPrice=6/);
     await expect(tripLink(page, SEED.TRIP_FUTURE)).toBeVisible(); // 5 TND
-    await page.getByLabel('Prix max (TND)').fill('4');
+    await page.getByLabel('Prix max (DT)').fill('4');
     await page.getByRole('button', { name: 'Rechercher' }).click();
     await expect(page).toHaveURL(/maxPrice=4/);
     await expect(tripLink(page, SEED.TRIP_FUTURE)).toHaveCount(0);
@@ -133,7 +133,7 @@ test.describe('search /trips', () => {
   test('negative maxPrice is blocked client-side', async ({ page }) => {
     const gets: string[] = [];
     page.on('request', (r) => { if (r.url().includes('/api/v1/trips?')) gets.push(r.url()); });
-    const price = page.getByLabel('Prix max (TND)');
+    const price = page.getByLabel('Prix max (DT)');
     await expect(price).not.toHaveAttribute('aria-invalid', 'true');
     await price.fill('-1');
     await page.getByRole('button', { name: 'Rechercher' }).click();
@@ -154,7 +154,7 @@ test.describe('search /trips', () => {
 
     await page.getByLabel('Départ').fill('');
     await page.getByLabel('Arrivée').fill('Sousse');
-    await page.getByLabel('Prix max (TND)').fill('20');
+    await page.getByLabel('Prix max (DT)').fill('20');
     await page.getByRole('button', { name: 'Rechercher' }).click();
     await expect(page).toHaveURL(/to=Sousse/);
     await expect(tripLink(page, SEED.TRIP_SOUSSE)).toBeVisible();
@@ -163,13 +163,13 @@ test.describe('search /trips', () => {
     await expect(page).toHaveURL(/from=Ghazela/);
     await expect(page.getByLabel('Départ')).toHaveValue('Ghazela');
     await expect(page.getByLabel('Arrivée')).toHaveValue('');
-    await expect(page.getByLabel('Prix max (TND)')).toHaveValue('');
+    await expect(page.getByLabel('Prix max (DT)')).toHaveValue('');
     await expect(tripLink(page, SEED.TRIP_FUTURE)).toBeVisible();
 
     await page.goForward();
     await expect(page).toHaveURL(/to=Sousse/);
     await expect(page.getByLabel('Arrivée')).toHaveValue('Sousse');
-    await expect(page.getByLabel('Prix max (TND)')).toHaveValue('20');
+    await expect(page.getByLabel('Prix max (DT)')).toHaveValue('20');
     await expect(tripLink(page, SEED.TRIP_SOUSSE)).toBeVisible();
   });
 
@@ -395,7 +395,7 @@ test.describe('detail', () => {
     await expect(dl).toContainText('Pôle technologique El Ghazela');
     await expect(dl).toContainText('Centre-ville, Tunis');
     await expect(dl).toContainText('Places restantes');
-    await expect(dl).toContainText(/5[,.]0*\s*(TND|DT)/);
+    await expect(dl).toContainText(/5([,.]0*)?\s*(TND|DT)/);
     const driverLink = dl.getByRole('link');
     await expect(driverLink).toHaveAttribute('href', `/users/${SEED.driverId}`);
     await expect(driverLink).not.toHaveText(/Voir le profil/); // resolved name

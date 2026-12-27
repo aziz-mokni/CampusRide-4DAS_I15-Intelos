@@ -22,7 +22,7 @@ const route = (t: TripResponse | null) => (t ? `${place(t.departure)} → ${plac
   template: `
     <section aria-labelledby="history-title" class="space-y-6">
       <div>
-        <h2 id="history-title" class="text-lg font-semibold">Historique</h2>
+        <h2 id="history-title" class="text-lg font-medium">Historique</h2>
         <p class="text-muted-foreground text-sm">Trajets et réservations passés, terminés ou annulés. Visible par vous seul.</p>
       </div>
       @for (g of groups(); track g.id) {
@@ -36,7 +36,7 @@ const route = (t: TripResponse | null) => (t ? `${place(t.departure)} → ${plac
           } @else if (g.source.isLoading()) {
             <p class="text-muted-foreground text-sm" role="status">Chargement…</p>
           } @else {
-            <ul [attr.aria-labelledby]="g.id" class="divide-y rounded-lg border">
+            <ul [attr.aria-labelledby]="g.id" class="bg-card divide-y rounded-xl border overflow-hidden">
               @for (r of g.all() ? g.rows : g.rows.slice(0, short); track r.id) {
                 <li class="flex flex-wrap items-center gap-3 p-3">
                   <div class="min-w-0 flex-1">

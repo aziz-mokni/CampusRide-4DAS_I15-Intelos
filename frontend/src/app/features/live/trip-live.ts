@@ -60,7 +60,7 @@ function textNode(text: string): HTMLElement {
   template: `
     <section aria-labelledby="live-title" class="space-y-4">
       <a [routerLink]="['/trips', id()]" class="text-muted-foreground text-sm hover:underline">← Retour au trajet</a>
-      <h1 id="live-title" class="text-2xl font-semibold tracking-tight">Trajet en cours</h1>
+      <h1 id="live-title" class="text-3xl font-medium tracking-tight">Trajet en cours</h1>
 
       @if (trip.isLoading()) {
         <p class="text-muted-foreground" role="status">Chargement du trajet…</p>
@@ -214,12 +214,12 @@ export class TripLive {
       const road = this.road();
       // Road geometry once OSRM answers; meanwhile (or if it fails) a dashed straight line.
       const line = road
-        ? L.polyline(road.geometry.coordinates.map(([lng, lat]) => [lat, lng] as L.LatLngTuple), { color: '#2563eb', weight: 5, opacity: 0.85 })
-        : L.polyline([r.a, r.b], { color: '#2563eb', weight: 3, opacity: 0.7, dashArray: '6 8' });
+        ? L.polyline(road.geometry.coordinates.map(([lng, lat]) => [lat, lng] as L.LatLngTuple), { color: '#005b9a', weight: 5, opacity: 0.85 })
+        : L.polyline([r.a, r.b], { color: '#005b9a', weight: 3, opacity: 0.7, dashArray: '6 8' });
       const layer = L.featureGroup([
         line,
-        L.circleMarker(r.a, { radius: 7, color: '#fff', weight: 2, fillColor: '#1e3a8a', fillOpacity: 1 }).bindTooltip(textNode(`Départ : ${r.from}`)),
-        L.circleMarker(r.b, { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip(textNode(`Arrivée : ${r.to}`)),
+        L.circleMarker(r.a, { radius: 7, color: '#fff', weight: 2, fillColor: '#2b2e33', fillOpacity: 1 }).bindTooltip(textNode(`Départ : ${r.from}`)),
+        L.circleMarker(r.b, { radius: 7, color: '#fff', weight: 2, fillColor: '#005b9a', fillOpacity: 1 }).bindTooltip(textNode(`Arrivée : ${r.to}`)),
       ]).addTo(map);
       // Frame the itinerary unless live tracking already owns the view.
       if (!this.marker) map.fitBounds(layer.getBounds(), { padding: [32, 32], maxZoom: 13, animate: false });

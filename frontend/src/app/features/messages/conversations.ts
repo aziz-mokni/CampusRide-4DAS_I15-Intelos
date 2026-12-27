@@ -25,7 +25,7 @@ const dateFmt = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium', timeStyl
   template: `
     <section aria-labelledby="conv-h" class="mx-auto max-w-3xl">
       <div class="mb-4 flex items-center justify-between gap-3">
-        <h1 id="conv-h" class="text-2xl font-semibold tracking-tight">Messages</h1>
+        <h1 id="conv-h" class="text-3xl font-medium tracking-tight">Messages</h1>
         <a z-button routerLink="/messages/new">Nouvelle conversation</a>
       </div>
       @if (error()) {
@@ -33,7 +33,7 @@ const dateFmt = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'medium', timeStyl
       } @else if (!convs()) {
         <p role="status" class="text-muted-foreground">Chargement…</p>
       } @else if (convs()!.length) {
-        <ul class="divide-y rounded-lg border">
+        <ul class="bg-card divide-y rounded-xl border overflow-hidden">
           @for (c of convs(); track c.id) {
             <li class="flex items-center">
               <a [routerLink]="['/messages', c.id]" class="hover:bg-muted flex min-w-0 flex-1 items-center gap-3 p-3">

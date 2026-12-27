@@ -15,18 +15,18 @@ import { fmtDate } from './reputation';
     @if (session.restriction(); as r) {
       <section aria-labelledby="sanction-title" class="mx-auto max-w-xl py-8">
         @if (r.kind === 'SUSPENDED') {
-          <h1 id="sanction-title" class="text-2xl font-semibold tracking-tight">Votre compte est suspendu</h1>
+          <h1 id="sanction-title" class="text-3xl font-medium tracking-tight">Votre compte est suspendu</h1>
           <p class="mt-3">
             Vous pourrez de nouveau utiliser CampusRide après le
             <strong>{{ fmt(r.sanction?.endDate) }}</strong>.
           </p>
         } @else {
-          <h1 id="sanction-title" class="text-2xl font-semibold tracking-tight">Votre compte est bloqué</h1>
+          <h1 id="sanction-title" class="text-3xl font-medium tracking-tight">Votre compte est bloqué</h1>
           <p class="mt-3">Vous ne pouvez plus utiliser CampusRide. Seul un administrateur peut débloquer votre compte.</p>
         }
 
         @if (r.sanction; as s) {
-          <dl class="mt-6 divide-y rounded-lg border">
+          <dl class="bg-card mt-6 divide-y rounded-xl border overflow-hidden">
             <div class="p-4">
               <dt class="text-muted-foreground text-sm">Motif</dt>
               <dd class="mt-1 whitespace-pre-line">{{ s.reason || 'Aucun motif précisé.' }}</dd>

@@ -248,7 +248,7 @@ class ReviewCard {
       </p>
     } @else if (data(); as c) {
       <section aria-labelledby="feedback-title" class="space-y-4">
-        <h2 id="feedback-title" class="text-lg font-semibold">Avis et signalements</h2>
+        <h2 id="feedback-title" class="text-lg font-medium">Avis et signalements</h2>
         <p class="text-muted-foreground text-sm">
           @if (closed()) {
             La période d'avis s'est terminée le {{ fmt(c.reviewDeadline) }}.
@@ -258,7 +258,7 @@ class ReviewCard {
         </p>
         <ul class="space-y-4">
           @for (o of others(); track o.id) {
-            <li class="space-y-3 rounded-lg border p-4">
+            <li class="bg-card space-y-3 rounded-xl border p-4">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-medium">
                   <a [routerLink]="['/users', o.id]" class="hover:underline">{{ people.name(o.id) }}</a>
@@ -275,7 +275,7 @@ class ReviewCard {
       </section>
 
       <dialog #dlg [class]="dialogClass" aria-labelledby="report-title">
-        <h1 id="report-title" class="text-lg font-semibold">Signaler {{ reportTarget() ? people.name(reportTarget()!) : '' }}</h1>
+        <h1 id="report-title" class="text-lg font-medium">Signaler {{ reportTarget() ? people.name(reportTarget()!) : '' }}</h1>
         <form [formGroup]="reportForm" (ngSubmit)="sendReport()" class="mt-4 space-y-3">
           <div>
             <label for="report-reason" class="text-sm font-medium">Motif</label>

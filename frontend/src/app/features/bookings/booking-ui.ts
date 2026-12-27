@@ -16,8 +16,7 @@ export const isActive = (s: BookingStatus) => s === 'PENDING' || s === 'CONFIRME
 /** No longer holds seats, or its trip is over. An unknown trip doesn't make an active booking past. */
 export const isPast = (b: Booking, trip: TripResponse | null) => !isActive(b.status) || (!!trip && tripOver(trip));
 
-const moneyFmt = new Intl.NumberFormat('fr-TN', { style: 'currency', currency: 'TND' });
-export const money = (n: number) => moneyFmt.format(n);
+export { fmtPrice as money } from '../trips/trip-ui';
 
 const dateFmt = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full', timeStyle: 'short' });
 /** Works for ISO instants and for zone-less LocalDateTime (read as local time; µs trimmed). */
