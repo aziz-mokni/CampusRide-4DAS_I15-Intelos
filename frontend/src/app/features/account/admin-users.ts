@@ -159,7 +159,8 @@ export class AdminUsers {
   protected async create(): Promise<void> {
     if (!submittable(this.form)) return;
     this.creating.set(true);
-    const body: CreateUserRequest = clean(this.form.getRawValue());
+    const raw = this.form.getRawValue();
+    const body: CreateUserRequest = { ...clean(raw), password: raw.password }; // a password is never trimmed
     try {
       const u = await firstValueFrom(this.http.post<UserResponse>(`${API}/users`, body));
       this.toaster.success(`Compte créé pour ${u.email}.`);

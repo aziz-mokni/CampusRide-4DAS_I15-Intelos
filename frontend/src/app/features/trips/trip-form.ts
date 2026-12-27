@@ -141,13 +141,13 @@ function placeFields({ name, category, address: a = {} }: ReversePlace) {
               <label for="places" class="text-sm font-medium">
                 {{ id() ? 'Places restantes' : 'Places proposées' }} <span aria-hidden="true">*</span>
               </label>
-              <input id="places" name="places" type="number" inputmode="numeric" step="1" [min]="minPlaces()" required
+              <input id="places" name="places" type="number" inputmode="numeric" step="1" [min]="minPlaces()" max="8" required
                      formControlName="places" [class]="field" aria-describedby="places-err" />
               <app-field-error [control]="form.controls.places" id="places-err" />
             </div>
             <div>
               <label for="prix" class="text-sm font-medium">Prix par place (TND) <span aria-hidden="true">*</span></label>
-              <input id="prix" name="prix" type="number" inputmode="decimal" step="0.5" min="0" required
+              <input id="prix" name="prix" type="number" inputmode="decimal" step="0.5" min="0" max="1000" required
                      formControlName="prix" [class]="field" aria-describedby="prix-err" />
               <app-field-error [control]="form.controls.prix" id="prix-err" />
             </div>
@@ -169,7 +169,7 @@ function placeFields({ name, category, address: a = {} }: ReversePlace) {
         @for (f of locFields; track f.name) {
           <div>
             <label [for]="'loc-' + f.name" class="text-sm font-medium">{{ f.label }} @if (f.required) { <span aria-hidden="true">*</span> } @else { <span class="text-muted-foreground font-normal">(facultatif)</span> }</label>
-            <input [id]="'loc-' + f.name" [name]="f.name" type="text" [required]="f.required" [formControlName]="f.name" [class]="field"
+            <input [id]="'loc-' + f.name" [name]="f.name" type="text" maxlength="255" [required]="f.required" [formControlName]="f.name" [class]="field"
                    [attr.autocomplete]="f.autocomplete" [attr.aria-describedby]="'loc-' + f.name + '-err'"
                    (blur)="f.name === 'ville' && centerOn($any($event.target).value)" />
             <app-field-error [control]="locForm.controls[f.name]" [id]="'loc-' + f.name + '-err'" />
@@ -237,8 +237,8 @@ export class TripForm implements OnInit {
       departureId: ['', V.notBlank],
       arrivalId: ['', V.notBlank],
       date: ['', [V.notBlank, V.future]],
-      places: [1 as number | null, [Validators.required, Validators.pattern(/^\d+$/)]],
-      prix: [0 as number | null, [Validators.required, Validators.min(0)]],
+      places: [1 as number | null, [Validators.required, Validators.max(8), Validators.pattern(/^\d+$/)]],
+      prix: [0 as number | null, [Validators.required, Validators.min(0), Validators.max(1000), Validators.pattern(/^-?\d+(\.\d{1,2})?$/)]],
     },
     { validators: V.differ('departureId', 'arrivalId') },
   );
@@ -249,9 +249,9 @@ export class TripForm implements OnInit {
     { name: 'adresse', label: 'Adresse', required: true, autocomplete: 'street-address' },
   ] as const;
   protected readonly locForm = this.fb.group({
-    campus: '',
-    ville: ['', V.notBlank],
-    adresse: ['', V.notBlank],
+    campus: ['', [Validators.maxLength(255), V.noHtml]],
+    ville: ['', [V.notBlank, Validators.maxLength(255), V.noHtml]],
+    adresse: ['', [V.notBlank, Validators.maxLength(255), V.noHtml]],
   });
 
   protected readonly locations = httpResource<LocationResponse[]>(() => `${API}/trips/locations`, { defaultValue: [] });

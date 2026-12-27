@@ -11,7 +11,7 @@ export function profileControls(fb: NonNullableFormBuilder) {
   return {
     firstName: fb.control('', [V.notBlank, Validators.maxLength(255)]),
     lastName: fb.control('', [V.notBlank, Validators.maxLength(255)]),
-    phone: fb.control('', Validators.maxLength(255)),
+    phone: fb.control('', V.phone),
     university: fb.control('', Validators.maxLength(255)),
     photoUrl: fb.control('', [Validators.maxLength(255), Validators.pattern(/^https?:\/\/\S+$/i)]),
     bio: fb.control('', Validators.maxLength(1000)),
@@ -40,7 +40,7 @@ export function profileControls(fb: NonNullableFormBuilder) {
     </div>
     <div class="grid content-start gap-1.5">
       <label for="phone" class="text-sm font-medium">Téléphone</label>
-      <input z-input id="phone" name="phone" type="tel" inputmode="tel" maxlength="255" [attr.autocomplete]="own() ? 'tel' : 'off'"
+      <input z-input id="phone" name="phone" type="tel" inputmode="tel" maxlength="20" [attr.autocomplete]="own() ? 'tel' : 'off'"
         aria-describedby="phone-err" [formControl]="f.phone" />
       <app-field-error [control]="f.phone" id="phone-err" />
     </div>

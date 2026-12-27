@@ -107,7 +107,7 @@ import { ProfileFields, profileControls } from './profile-fields';
           </div>
           <div class="grid content-start gap-1.5">
             <label for="seats" class="text-sm font-medium">Places <span aria-hidden="true">*</span></label>
-            <input z-input id="seats" name="seats" type="number" inputmode="numeric" min="1" step="1" required
+            <input z-input id="seats" name="seats" type="number" inputmode="numeric" min="1" max="9" step="1" required
               aria-describedby="seats-err" formControlName="seats" />
             <app-field-error [control]="vehicle.controls.seats" id="seats-err" />
           </div>
@@ -148,7 +148,7 @@ export class ProfilePage {
     model: this.fb.control('', [V.notBlank, Validators.maxLength(255)]),
     plateNumber: this.fb.control('', [V.notBlank, Validators.maxLength(255)]),
     color: this.fb.control('', Validators.maxLength(255)),
-    seats: this.fb.control<number | null>(4, [Validators.required, Validators.min(1), Validators.pattern(/^\d+$/)]),
+    seats: this.fb.control<number | null>(4, [Validators.required, Validators.min(1), Validators.max(9), Validators.pattern(/^\d+$/)]),
   });
   protected readonly editingId = signal<string | null>(null);
   protected readonly savingVehicle = signal(false);
