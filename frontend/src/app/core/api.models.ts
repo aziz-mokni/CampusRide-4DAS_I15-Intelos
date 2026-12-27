@@ -3,6 +3,9 @@
 
 export const API = '/api/v1';
 
+/** UUID or Mongo id. Ids read from the page address must pass this before going into an API path ("../" would pick another endpoint). */
+export const isId = (s: string) => /^[\w-]+$/.test(s);
+
 /** A resource's value, or undefined: Angular's value() throws once the request failed (render that via .error()). */
 export const val = <T>(r: { hasValue(): boolean; value(): T }): T | undefined => (r.hasValue() ? r.value() : undefined);
 
