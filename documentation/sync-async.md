@@ -35,6 +35,8 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 
 ### Service → service
 
+Tous ces appels passent par **OpenFeign**, qui trouve le service par son nom dans Eureka (`lb://USERS`, `lb://TRIPS`) et transmet le JWT de l'appelant. Délais : 2 s pour la connexion, 3 s pour la réponse. Trajets, Réservations et Réputation répondent 503 si le service appelé est en panne ; un coupe-circuit Resilience4j cesse alors de l'appeler pendant 15 s.
+
 | Appelant | Appelé | Quand |
 |---|---|---|
 | Trajets | Utilisateurs `GET /users/me`, `GET /users/{id}/vehicles` | publier un trajet (conducteur actif avec véhicule) |
@@ -98,4 +100,3 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 - **Réputation ne connaît que les réservations confirmées depuis qu'elle écoute `booking.confirmed`** : pour un trajet réservé avant, un admin doit encore appeler `POST /completed-trips` à la main.
 - **Les passagers ne sont pas prévenus d'un trajet annulé ou terminé** : `trip.cancelled` et `trip.completed` ne contiennent que le conducteur.
 - `payment.failed` est écouté mais jamais publié.
-- La file `debug.all-events` reçoit une copie de tout et n'a aucun consommateur : elle grossit sans fin.

@@ -11,8 +11,6 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 public class RabbitConfig {
-    public static final String DEBUG_QUEUE = "debug.all-events"; // temporaire
-
     public static final String EXCHANGE = "covoiturage.events";
 
     public static final String SEATS_RESERVED_QUEUE = "booking.seats-reserved";
@@ -54,13 +52,5 @@ public class RabbitConfig {
     @ConditionalOnProperty(name = "fake.trips.enabled", havingValue = "true", matchIfMissing = true)
     public Binding fakeTripsBinding() {
         return BindingBuilder.bind(fakeTripsQueue()).to(eventsExchange()).with("booking.created");
-    }
-
-    @Bean
-    public Queue debugQueue() { return new Queue(DEBUG_QUEUE, true); }
-
-    @Bean
-    public Binding debugBinding() {
-        return BindingBuilder.bind(debugQueue()).to(eventsExchange()).with("#"); // # = tous les événements
     }
 }

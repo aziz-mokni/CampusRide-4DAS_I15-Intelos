@@ -18,7 +18,8 @@ Swagger : http://localhost:8083/swagger-ui.html
 | `RABBITMQ_HOST`, `RABBITMQ_PORT`, `RABBITMQ_USER`, `RABBITMQ_PASSWORD` | Connexion RabbitMQ | `localhost`, `5672`, `guest`, `guest` |
 | `EUREKA_URL` | Adresse d'Eureka | `http://localhost:8761/eureka` |
 | `FAKE_TRIPS_ENABLED` | `true` : faux service Trajets (voir plus bas). `false` : vrai trip-service | `true` |
-| `TRIPS_URL` | Adresse du trip-service quand `FAKE_TRIPS_ENABLED=false` | `http://localhost:8082` |
+| `FAKE_USERS_ENABLED` | `true` : passager fictif. `false` : vrai user-auth-service | `true` |
+| `TRIPS_URL`, `USERS_URL` | Adresse directe du trip-service / user-auth-service, sans passer par Eureka | vide (trouves par Eureka) |
 
 Ne jamais commiter de mot de passe : les variables se definissent dans la configuration de lancement de l'IDE.
 
@@ -55,7 +56,6 @@ Chaque message est une enveloppe : `eventId`, `type`, `occurredAt`, `payload`.
 
 ## Elements temporaires
 - `FakeTripClient`, `FakeTripsListener` et la queue `fake-trips.booking-created` simulent le service Trajets. Ils ne sont actifs que si `FAKE_TRIPS_ENABLED=true` (valeur par defaut) ; avec `false`, `RemoteTripClient` interroge le vrai trip-service.
-- La queue `debug.all-events` permet de lire tous les evenements dans RabbitMQ.
 
 ## Limite connue
 `RemoteTripClient` ne transmet pas encore de jeton JWT au trip-service. Quand la securite Keycloak sera activee cote trip-service, il faudra propager le jeton de la requete courante.
