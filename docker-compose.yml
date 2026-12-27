@@ -238,12 +238,13 @@ services:
     ports:
       - "8083:8083"
     environment:
-      <<: [*jvm, *eureka, *rabbit, *postgres-client]
+      <<: [*jvm, *eureka, *rabbit, *keycloak, *postgres-client]
       DB_NAME: booking_db
       DB_USER: booking_svc
       DB_PASSWORD: booking_svc
       FAKE_TRIPS_ENABLED: "false"     # vrai trip-service
       FAKE_USERS_ENABLED: "false"     # vrai user-auth-service
+      SECURITY_ENABLED: "true"
     env_file:   # STRIPE_SECRET_KEY=sk_test_... (hors git) ; sans ce fichier, seul le paiement par carte échoue
       - path: ./backend/booking-service/.env
         required: false
@@ -267,6 +268,7 @@ services:
       - "8084:8084"
     environment:
       <<: [*jvm, *eureka, *rabbit, *keycloak]
+      SECURITY_ENABLED: "true"
       MONGODB_URI: "mongodb://reputation_svc:reputation_svc@mongo:27017/reputation?maxPoolSize=10&connectTimeoutMS=10000&serverSelectionTimeoutMS=10000"
     healthcheck:
       <<: *spring-health

@@ -37,6 +37,20 @@ public class BookingController {
                 .body(saved);
     }
 
+    @GetMapping
+    @Operation(summary = "Lister toutes les réservations (administrateur)")
+    @ApiResponse(responseCode = "200", description = "Page de réservations, les plus récentes d'abord")
+    @ApiResponse(responseCode = "400", description = "Statut ou pagination invalide")
+    @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs")
+    public tn.esprit.booking_service.dto.BookingPage listAll(
+            @RequestParam(required = false) tn.esprit.booking_service.enums.BookingStatus status,
+            @RequestParam(required = false) String tripId,
+            @RequestParam(required = false) String passengerId,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return bookingService.search(status, tripId, passengerId, page, size);
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Consulter une de mes réservations")
     @ApiResponse(responseCode = "200", description = "Réservation")

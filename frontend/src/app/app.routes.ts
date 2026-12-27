@@ -28,6 +28,7 @@ export const routes: Routes = [
       { path: 'messages', title: 'Messages', loadComponent: () => import('./features/messages/conversations').then((m) => m.Conversations) },
       { path: 'messages/new', title: 'Nouvelle conversation', loadComponent: () => import('./features/messages/new-conversation').then((m) => m.NewConversation) },
       { path: 'messages/:id', title: 'Conversation', loadComponent: () => import('./features/messages/conversation').then((m) => m.ConversationPage) },
+      { path: 'admin/bookings', title: 'Toutes les réservations', canActivate: [adminGuard], loadComponent: () => import('./features/bookings/admin-bookings').then((m) => m.AdminBookings) },
       { path: 'admin/users', title: 'Utilisateurs', canActivate: [adminGuard], loadComponent: () => import('./features/account/admin-users').then((m) => m.AdminUsers) },
       { path: 'admin/reports', title: 'Signalements', canActivate: [adminGuard], loadComponent: () => import('./features/reputation/admin-reports').then((m) => m.AdminReports) },
     ],

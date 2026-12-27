@@ -26,6 +26,7 @@ import { NotificationBell } from '../features/notifications/notification-bell';
             >
           }
           @if (session.isAdmin()) {
+            <a routerLink="/admin/bookings" routerLinkActive="bg-accent" ariaCurrentWhenActive="page" class="hover:bg-accent shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap">Toutes les réservations</a>
             <a routerLink="/admin/users" routerLinkActive="bg-accent" ariaCurrentWhenActive="page" class="hover:bg-accent shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap">Utilisateurs</a>
             <a routerLink="/admin/reports" routerLinkActive="bg-accent" ariaCurrentWhenActive="page" class="hover:bg-accent shrink-0 rounded-md px-3 py-1.5 text-sm whitespace-nowrap">Signalements</a>
           }

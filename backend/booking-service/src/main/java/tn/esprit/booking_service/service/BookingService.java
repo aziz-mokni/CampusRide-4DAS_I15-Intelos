@@ -72,6 +72,26 @@ public class BookingService {
         return bookingRepository.findByPassengerId(userClient.currentUser().id());
     }
 
+    /** Admin : toutes les reservations, filtres facultatifs, plus recentes d'abord. */
+    public tn.esprit.booking_service.dto.BookingPage search(BookingStatus status, String tripId,
+                                                           String passengerId, int page, int size) {
+        org.springframework.data.jpa.domain.Specification<Booking> spec = (root, query, cb) -> cb.conjunction();
+        if (status != null) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));
+        }
+        if (tripId != null && !tripId.isBlank()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("tripId"), tripId));
+        }
+        if (passengerId != null && !passengerId.isBlank()) {
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("passengerId"), passengerId));
+        }
+        org.springframework.data.domain.Pageable pageable = org.springframework.data.domain.PageRequest.of(
+                Math.max(page, 0),
+                Math.min(Math.max(size, 1), 100),
+                org.springframework.data.domain.Sort.by(org.springframework.data.domain.Sort.Direction.DESC, "createdAt"));
+        return tn.esprit.booking_service.dto.BookingPage.of(bookingRepository.findAll(spec, pageable));
+    }
+
     // Appelée par la saga (réponse de Trajets). Idempotente.
     @Transactional
     public void applySeatsResult(String bookingId, boolean reserved) {
