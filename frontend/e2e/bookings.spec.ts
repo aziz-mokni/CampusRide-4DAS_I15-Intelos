@@ -11,7 +11,7 @@ const KC = 'http://localhost:8180/realms/covoiturage/protocol/openid-connect/tok
 const GW = 'http://localhost:8080/api/v1';
 const LOC = { ghazela: '0ba62e3b-3a51-4a49-9227-aab529f1bb2b', tunis: 'fa8ee7ff-ce6b-4441-9afe-7cb946964c08' };
 const PRICE = 7.5;
-const fmt = (n: number) => new Intl.NumberFormat('fr-TN', { style: 'currency', currency: 'TND' }).format(n);
+const fmt = (n: number) => n.toLocaleString('fr-TN', { style: 'currency', currency: 'TND', minimumFractionDigits: Number.isInteger(n) ? 0 : 3 });
 
 // ---------- gateway helpers (state setup / verification only) ----------
 const tokens = new Map<string, { t: string; exp: number }>();

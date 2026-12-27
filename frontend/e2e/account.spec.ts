@@ -86,7 +86,7 @@ test.describe('auth gate', () => {
     await page.goto('/');
     await expect(page).toHaveURL('http://localhost:4200/');
     await expectOneH1(page);
-    await page.getByRole('button', { name: 'Se connecter' }).click();
+    await page.getByRole('button', { name: 'Se connecter' }).first().click();
     await page.waitForURL(KC_LOGIN);
     await expect(page.locator('#username')).toBeVisible();
   });
@@ -106,7 +106,7 @@ test.describe('auth gate', () => {
     await login(page, USERS.passenger2, '/trips');
     await page.getByRole('button', { name: 'Déconnexion' }).click();
     await page.waitForURL('http://localhost:4200/');
-    await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Se connecter' }).first()).toBeVisible();
     await page.goto('/profile');
     await page.waitForURL(KC_LOGIN);
     await expect(page.locator('#username')).toBeVisible();

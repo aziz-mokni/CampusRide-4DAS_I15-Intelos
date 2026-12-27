@@ -39,7 +39,7 @@ type Closing = 'COMPLETED' | 'CANCELLED';
     <p class="mb-2"><a routerLink="/trips" class="text-muted-foreground text-sm hover:underline">← Tous les trajets</a></p>
 
     @let trip = val(tripRes);
-    <h1 #heading tabindex="-1" class="text-2xl font-semibold tracking-tight outline-none">
+    <h1 #heading tabindex="-1" class="text-3xl font-medium tracking-tight outline-none">
       @if (trip) { {{ spot(trip.departure) }} → {{ spot(trip.arrival) }} } @else { Trajet }
     </h1>
 
@@ -84,7 +84,7 @@ type Closing = 'COMPLETED' | 'CANCELLED';
       @if (open()) {
         @if (isDriver() || session.isAdmin()) {
           <section aria-labelledby="manage-title" class="mt-6">
-            <h2 id="manage-title" class="mb-2 text-lg font-semibold">Gérer le trajet</h2>
+            <h2 id="manage-title" class="mb-2 text-lg font-medium">Gérer le trajet</h2>
             <div class="flex flex-wrap gap-2">
               @if (isDriver()) {
                 @if (liveOpen()) {
@@ -125,7 +125,7 @@ type Closing = 'COMPLETED' | 'CANCELLED';
 
     <dialog #confirm aria-labelledby="confirm-title" aria-describedby="confirm-desc"
             class="bg-card text-card-foreground m-auto w-full max-w-md rounded-xl border p-6 shadow-lg">
-      <h1 id="confirm-title" class="text-lg font-semibold">
+      <h1 id="confirm-title" class="text-lg font-medium">
         {{ closing() === 'CANCELLED' ? 'Annuler ce trajet ?' : 'Marquer ce trajet comme terminé ?' }}
       </h1>
       <p id="confirm-desc" class="text-muted-foreground mt-2 text-sm">

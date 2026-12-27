@@ -24,11 +24,6 @@ export function profileControls(fb: NonNullableFormBuilder) {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, ZardInputComponent, ZardTextareaComponent, FORM_HELPERS],
   host: { class: 'contents' },
-  styles: `
-    input, textarea { border-radius: 0.6rem; transition: border-color 0.15s, box-shadow 0.15s; }
-    input:focus, textarea:focus { box-shadow: 0 0 0 3px rgb(37 99 235 / 0.18); }
-    input[aria-invalid='true'], textarea[aria-invalid='true'] { border-color: #dc2626; background: rgb(220 38 38 / 0.04); }
-  `,
   template: `
     @let f = controls();
     <div class="grid content-start gap-1.5">

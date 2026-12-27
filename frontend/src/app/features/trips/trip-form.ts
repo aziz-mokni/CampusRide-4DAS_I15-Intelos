@@ -65,7 +65,7 @@ function placeFields({ name, category, address: a = {} }: ReversePlace) {
           {{ id() ? '← Retour au trajet' : '← Tous les trajets' }}
         </a>
       </p>
-      <h1 #heading tabindex="-1" class="mb-4 text-2xl font-semibold tracking-tight outline-none">
+      <h1 #heading tabindex="-1" class="mb-4 text-3xl font-medium tracking-tight outline-none">
         {{ id() ? 'Modifier le trajet' : 'Proposer un trajet' }}
       </h1>
 
@@ -146,7 +146,7 @@ function placeFields({ name, category, address: a = {} }: ReversePlace) {
               <app-field-error [control]="form.controls.places" id="places-err" />
             </div>
             <div>
-              <label for="prix" class="text-sm font-medium">Prix par place (TND) <span aria-hidden="true">*</span></label>
+              <label for="prix" class="text-sm font-medium">Prix par place (DT) <span aria-hidden="true">*</span></label>
               <input id="prix" name="prix" type="number" inputmode="decimal" step="0.5" min="0" max="1000" required
                      formControlName="prix" [class]="field" aria-describedby="prix-err" />
               <app-field-error [control]="form.controls.prix" id="prix-err" />
@@ -164,7 +164,7 @@ function placeFields({ name, category, address: a = {} }: ReversePlace) {
     </div>
 
     <dialog #locDialog aria-labelledby="loc-title" class="bg-card text-card-foreground m-auto w-full max-w-lg rounded-xl border p-6 shadow-lg">
-      <h1 id="loc-title" class="mb-4 text-lg font-semibold">Nouveau lieu</h1>
+      <h1 id="loc-title" class="mb-4 text-lg font-medium">Nouveau lieu</h1>
       <form [formGroup]="locForm" (ngSubmit)="addLocation()" novalidate class="grid gap-3">
         @for (f of locFields; track f.name) {
           <div>
@@ -385,7 +385,7 @@ export class TripForm implements OnInit {
   private setPin(at: [number, number]): void {
     this.pin.set(at);
     if (this.pinMarker) this.pinMarker.setLatLng(at);
-    else this.pinMarker = L.circleMarker(at, { radius: 8, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).addTo(this.pinMap!);
+    else this.pinMarker = L.circleMarker(at, { radius: 8, color: '#fff', weight: 2, fillColor: '#005b9a', fillOpacity: 1 }).addTo(this.pinMap!);
   }
 
   /** Fills the fields from the picked point; anything the user typed is kept. */

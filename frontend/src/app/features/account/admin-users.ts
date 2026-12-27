@@ -24,10 +24,10 @@ const SIZE = 20; // backend accepts 1..100
   imports: [ReactiveFormsModule, RouterLink, ZardBadgeComponent, ZardButtonComponent, ZardInputComponent, ZardTableImports, ProfileFields, FORM_HELPERS],
   template: `
     <div class="space-y-6">
-      <h1 class="text-2xl font-semibold tracking-tight">Utilisateurs</h1>
+      <h1 class="text-3xl font-medium tracking-tight">Utilisateurs</h1>
 
-      <details class="bg-card rounded-xl border p-6 shadow-sm">
-        <summary class="text-primary cursor-pointer text-lg font-semibold">Créer un compte</summary>
+      <details class="bg-card rounded-xl border p-6">
+        <summary class="cursor-pointer text-lg font-medium">Créer un compte</summary>
         <p class="text-muted-foreground mt-2 text-sm">
           Crée le compte de connexion (identifiant = e-mail, rôle USER) et le profil. Communiquez le mot de passe à l'utilisateur.
         </p>
@@ -57,7 +57,7 @@ const SIZE = 20; // backend accepts 1..100
           {{ errorText() }} <button type="button" class="underline" (click)="users.reload()">Réessayer</button>
         </p>
       } @else {
-        <div class="overflow-x-auto rounded-lg border" [attr.aria-busy]="users.isLoading()">
+        <div class="bg-card overflow-x-auto rounded-xl border" [attr.aria-busy]="users.isLoading()">
           <table z-table>
             <caption class="sr-only">Comptes utilisateurs, page {{ page() + 1 }} sur {{ totalPages() }}</caption>
             <thead z-table-header>
@@ -74,17 +74,17 @@ const SIZE = 20; // backend accepts 1..100
             <tbody z-table-body>
               @for (u of val(users)?.content ?? []; track u.id) {
                 <tr z-table-row>
-                  <td z-table-cell><a [routerLink]="['/users', u.id]" class="font-medium whitespace-nowrap hover:underline"><span aria-hidden="true" class="mr-2 inline-grid size-8 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-800">{{ u.firstName.charAt(0) }}{{ u.lastName.charAt(0) }}</span>{{ u.firstName }} {{ u.lastName }}</a></td>
+                  <td z-table-cell><a [routerLink]="['/users', u.id]" class="font-medium whitespace-nowrap hover:underline"><span aria-hidden="true" class="bg-muted text-muted-foreground mr-2 inline-grid size-8 place-items-center rounded-full text-xs font-medium">{{ u.firstName.charAt(0) }}{{ u.lastName.charAt(0) }}</span>{{ u.firstName }} {{ u.lastName }}</a></td>
                   <td z-table-cell>{{ u.email }}</td>
                   <td z-table-cell>{{ u.profile.university ?? '—' }}</td>
-                  <td z-table-cell><span class="rounded-full px-2.5 py-1 text-xs font-semibold" [class]="u.role === 'ADMIN' ? 'bg-indigo-700 text-white' : 'bg-slate-100 text-slate-700'">{{ u.role === 'ADMIN' ? 'Admin' : 'Utilisateur' }}</span>@if (u.driver) {<span class="text-muted-foreground"> · conducteur</span>}</td>
+                  <td z-table-cell><span [class.font-medium]="u.role === 'ADMIN'">{{ u.role === 'ADMIN' ? 'Admin' : 'Utilisateur' }}</span>@if (u.driver) {<span class="text-muted-foreground"> · conducteur</span>}</td>
                   <td z-table-cell>
-                    <z-badge [zType]="u.status === 'BLOCKED' ? 'destructive' : 'secondary'" [class]="u.status === 'BLOCKED' ? '' : 'bg-teal-100 text-teal-900'">{{ u.status === 'BLOCKED' ? 'Bloqué' : 'Actif' }}</z-badge>
+                    <z-badge [zType]="u.status === 'BLOCKED' ? 'destructive' : 'secondary'">{{ u.status === 'BLOCKED' ? 'Bloqué' : 'Actif' }}</z-badge>
                   </td>
                   <td z-table-cell>{{ day.format(date(u.createdAt)) }}</td>
                   <td z-table-cell class="text-right">
                     @if (u.id !== session.userId) {
-                      <button z-button zSize="sm" type="button" [zType]="u.status === 'BLOCKED' ? 'outline' : 'destructive'"
+                      <button z-button zSize="sm" type="button" zType="outline"
                         [zDisabled]="busyId() === u.id" (click)="toggle(u)">
                         {{ u.status === 'BLOCKED' ? 'Débloquer' : 'Bloquer' }}<span class="sr-only"> {{ u.firstName }} {{ u.lastName }}</span>
                       </button>

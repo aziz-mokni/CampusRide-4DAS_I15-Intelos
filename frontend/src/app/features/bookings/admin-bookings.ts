@@ -37,13 +37,13 @@ interface View {
   imports: [RouterLink, ZardBadgeComponent, ZardButtonComponent, ZardTableImports],
   template: `
     <div class="space-y-6">
-      <h1 class="text-2xl font-semibold tracking-tight">Toutes les réservations</h1>
+      <h1 class="text-3xl font-medium tracking-tight">Toutes les réservations</h1>
 
       @if (view(); as s) {
         <div class="grid gap-4 sm:grid-cols-3">
-          <div class="rounded-2xl bg-indigo-700 p-5 text-white shadow-lg"><p class="text-sm">Réservations (filtre actuel)</p><p class="text-3xl font-extrabold">{{ s.total }}</p></div>
-          <div class="rounded-2xl bg-teal-700 p-5 text-white shadow-lg"><p class="text-sm">Places sur cette page</p><p class="text-3xl font-extrabold">{{ seats(s.rows) }}</p></div>
-          <div class="bg-card rounded-2xl border p-5 shadow-lg"><p class="text-muted-foreground text-sm">Montant sur cette page</p><p class="text-3xl font-extrabold">{{ money(amount(s.rows)) }}</p></div>
+          <div class="bg-card rounded-xl border p-5"><p class="text-muted-foreground text-sm">Réservations (filtre actuel)</p><p class="mt-1 text-3xl font-medium tabular-nums">{{ s.total }}</p></div>
+          <div class="bg-card rounded-xl border p-5"><p class="text-muted-foreground text-sm">Places sur cette page</p><p class="mt-1 text-3xl font-medium tabular-nums">{{ seats(s.rows) }}</p></div>
+          <div class="bg-card rounded-xl border p-5"><p class="text-muted-foreground text-sm">Montant sur cette page</p><p class="mt-1 text-3xl font-medium tabular-nums">{{ money(amount(s.rows)) }}</p></div>
         </div>
       }
 
@@ -63,14 +63,14 @@ interface View {
             {{ v.error }} <button type="button" class="underline" (click)="reload()">Réessayer</button>
           </p>
         } @else {
-          <div class="overflow-x-auto rounded-lg border">
+          <div class="bg-card overflow-x-auto rounded-xl border">
             <table z-table>
               <thead z-table-header>
                 <tr z-table-row>
                   <th z-table-head scope="col">Passager</th>
                   <th z-table-head scope="col">Trajet</th>
-                  <th z-table-head scope="col">Places</th>
-                  <th z-table-head scope="col">Prix</th>
+                  <th z-table-head scope="col" class="text-right">Places</th>
+                  <th z-table-head scope="col" class="pe-8! text-right">Prix</th>
                   <th z-table-head scope="col">Statut</th>
                   <th z-table-head scope="col">Réservée le</th>
                 </tr>
@@ -80,7 +80,7 @@ interface View {
                   <tr z-table-row>
                     <td z-table-cell>
                       <a [routerLink]="['/users', r.b.passengerId]" class="font-medium hover:underline">
-                        <span aria-hidden="true" class="mr-2 inline-grid size-8 place-items-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-800">{{ r.user ? r.user.firstName.charAt(0) + r.user.lastName.charAt(0) : '?' }}</span>
+                        <span aria-hidden="true" class="bg-muted text-muted-foreground mr-2 inline-grid size-8 place-items-center rounded-full text-xs font-medium">{{ r.user ? r.user.firstName.charAt(0) + r.user.lastName.charAt(0) : '?' }}</span>
                         {{ r.user ? r.user.firstName + ' ' + r.user.lastName : 'Utilisateur inconnu' }}
                       </a>
                     </td>
@@ -89,8 +89,8 @@ interface View {
                         {{ r.trip ? place(r.trip.departure) + ' → ' + place(r.trip.arrival) : 'Trajet indisponible' }}
                       </a>
                     </td>
-                    <td z-table-cell>{{ r.b.seats }}</td>
-                    <td z-table-cell>{{ money(r.b.totalPrice) }}</td>
+                    <td z-table-cell class="text-right">{{ r.b.seats }}</td>
+                    <td z-table-cell class="pe-8! text-right">{{ money(r.b.totalPrice) }}</td>
                     <td z-table-cell><z-badge [zType]="STATUS[r.b.status].badge">{{ STATUS[r.b.status].label }}</z-badge></td>
                     <td z-table-cell>{{ dateTime(r.b.createdAt) }}</td>
                   </tr>

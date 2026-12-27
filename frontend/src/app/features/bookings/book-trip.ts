@@ -35,8 +35,8 @@ const POLL_MAX = 15; // ~30 s
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ReactiveFormsModule, RouterLink, ZardButtonComponent, ZardInputComponent, ZardSkeletonComponent, FORM_HELPERS],
   template: `
-    <section aria-labelledby="book-title" class="bg-card text-card-foreground flex flex-col gap-3 rounded-lg border p-4">
-      <h2 id="book-title" class="text-lg font-semibold">Réserver</h2>
+    <section aria-labelledby="book-title" class="bg-card text-card-foreground flex flex-col gap-3 rounded-xl border p-4">
+      <h2 id="book-title" class="text-lg font-medium">Réserver</h2>
 
       @let b = booking();
       <!-- Always present so status changes are announced. -->

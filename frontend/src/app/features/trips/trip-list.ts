@@ -30,16 +30,16 @@ const STATUS_FILTERS: { value: TripStatus | ''; label: string }[] = [
 ];
 
 import { NgIcon, provideIcons } from '@ng-icons/core';
-import { lucideCalendar, lucideMapPin, lucideUsers, lucideWallet } from '@ng-icons/lucide';
+import { lucideCalendar, lucideUsers } from '@ng-icons/lucide';
 
 @Component({
   selector: 'app-trip-list',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  viewProviders: [provideIcons({ lucideMapPin, lucideCalendar, lucideWallet, lucideUsers })],
+  viewProviders: [provideIcons({ lucideCalendar, lucideUsers })],
   imports: [NgIcon, ReactiveFormsModule, RouterLink, FORM_HELPERS, ZardButtonComponent, ZardBadgeComponent, ZardAlertComponent],
   template: `
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
-      <h1 #heading tabindex="-1" class="text-2xl font-semibold tracking-tight outline-none">Trajets</h1>
+      <h1 #heading tabindex="-1" class="text-3xl font-medium tracking-tight outline-none">Trajets</h1>
       <a routerLink="/trips/new" [class]="linkBtn()">Proposer un trajet</a>
     </div>
 
@@ -53,26 +53,26 @@ import { lucideCalendar, lucideMapPin, lucideUsers, lucideWallet } from '@ng-ico
     <search class="mb-6 block">
       <form [formGroup]="form" (ngSubmit)="search()" aria-label="Rechercher un trajet" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-start">
         <div>
-          <label for="from" class="text-sm font-medium">Départ</label>
+          <label for="from" class="mb-1.5 block text-sm font-medium">Départ</label>
           <input id="from" name="from" type="search" formControlName="from" [class]="field" placeholder="Campus, ville…"
                  autocomplete="off" autocorrect="off" spellcheck="false" />
         </div>
         <div>
-          <label for="to" class="text-sm font-medium">Arrivée</label>
+          <label for="to" class="mb-1.5 block text-sm font-medium">Arrivée</label>
           <input id="to" name="to" type="search" formControlName="to" [class]="field" placeholder="Campus, ville…"
                  autocomplete="off" autocorrect="off" spellcheck="false" />
         </div>
         <div>
-          <label for="date" class="text-sm font-medium">Date</label>
+          <label for="date" class="mb-1.5 block text-sm font-medium">Date</label>
           <input id="date" name="date" type="date" formControlName="date" [class]="field" />
         </div>
         <div>
-          <label for="maxPrice" class="text-sm font-medium">Prix max (TND)</label>
+          <label for="maxPrice" class="mb-1.5 block text-sm font-medium">Prix max (DT)</label>
           <input id="maxPrice" name="maxPrice" type="number" inputmode="decimal" min="0" step="0.5" formControlName="maxPrice"
                  [class]="field" aria-describedby="maxPrice-err" />
           <app-field-error [control]="form.controls.maxPrice" id="maxPrice-err" />
         </div>
-        <div class="flex gap-2 lg:pt-5">
+        <div class="flex gap-2 lg:pt-6.5">
           <button z-button type="submit">Rechercher</button>
           <button z-button zType="ghost" type="button" (click)="reset()">Effacer</button>
         </div>
@@ -105,17 +105,18 @@ import { lucideCalendar, lucideMapPin, lucideUsers, lucideWallet } from '@ng-ico
           @for (t of shown(); track t.id) {
             <li>
               <a [routerLink]="['/trips', t.id]"
-                 class="bg-card focus-visible:ring-ring/50 block rounded-2xl border border-t-4 border-t-indigo-600 p-5 shadow-sm transition hover:-translate-y-1 hover:shadow-xl outline-none focus-visible:ring-3 motion-reduce:transform-none">
-                <div class="flex items-start justify-between gap-2">
-                  <p class="text-base font-bold"><ng-icon name="lucideMapPin" aria-hidden="true" class="mr-1 align-[-2px]" />{{ place(t.departure) }} → {{ place(t.arrival) }}</p>
+                 class="bg-card hover:border-foreground/30 focus-visible:ring-ring/50 block rounded-xl border p-5 transition-colors outline-none focus-visible:ring-3">
+                <div class="flex items-start justify-between gap-3">
+                  <p class="route font-medium"><span class="stop">{{ place(t.departure) }}</span><span class="sr-only"> → </span><span class="stop">{{ place(t.arrival) }}</span></p>
                   <z-badge [zType]="status[t.status].badge">{{ status[t.status].label }}</z-badge>
                 </div>
-                <p class="text-muted-foreground mt-1 text-sm"><ng-icon name="lucideCalendar" aria-hidden="true" class="mr-1 align-[-2px]" />{{ fmtDate(t.date) }}</p>
-                <p class="mt-2 text-sm">
-                  <strong class="mr-3 rounded-full bg-teal-100 px-3 py-1 text-teal-900"><ng-icon name="lucideWallet" aria-hidden="true" class="mr-1 align-[-2px]" />{{ fmtPrice(t.prix) }}</strong>
-                  <ng-icon name="lucideUsers" aria-hidden="true" class="mr-1 align-[-2px]" />
-                  {{ t.places }} place{{ t.places > 1 ? 's' : '' }} restante{{ t.places > 1 ? 's' : '' }}
-                </p>
+                <div class="mt-4 flex items-end justify-between gap-3 border-t pt-4">
+                  <div class="text-muted-foreground grid gap-1 text-sm">
+                    <p class="flex items-center gap-2"><ng-icon name="lucideCalendar" aria-hidden="true" />{{ fmtDate(t.date) }}</p>
+                    <p class="flex items-center gap-2"><ng-icon name="lucideUsers" aria-hidden="true" />{{ t.places }} place{{ t.places > 1 ? 's' : '' }} restante{{ t.places > 1 ? 's' : '' }}</p>
+                  </div>
+                  <p class="text-xl font-medium whitespace-nowrap tabular-nums">{{ fmtPrice(t.prix) }}<span class="sr-only"> par place</span></p>
+                </div>
               </a>
             </li>
           }

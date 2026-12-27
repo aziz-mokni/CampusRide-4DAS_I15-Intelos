@@ -17,10 +17,11 @@ export const STATUS: Record<TripStatus, { label: string; badge: ZardBadgeTypeVar
 };
 
 const dateFmt = new Intl.DateTimeFormat('fr-TN', { dateStyle: 'full', timeStyle: 'short' });
-const priceFmt = new Intl.NumberFormat('fr-TN', { style: 'currency', currency: 'TND', maximumFractionDigits: 2 });
 
 export const fmtDate = (iso: string) => dateFmt.format(new Date(iso));
-export const fmtPrice = (n: number) => priceFmt.format(n);
+/** 4 DT, 4,500 DT : les millimes seulement s'il y en a (« 28,000 DT » se lit comme vingt-huit mille). */
+export const fmtPrice = (n: number) =>
+  n.toLocaleString('fr-TN', { style: 'currency', currency: 'TND', minimumFractionDigits: Number.isInteger(n) ? 0 : 3 });
 export const place = (l: LocationResponse) => [l.campus, l.ville].filter(Boolean).join(', ');
 /** Short name of a place: campus is optional, the city is not. */
 export const spot = (l: LocationResponse) => l.campus || l.ville;

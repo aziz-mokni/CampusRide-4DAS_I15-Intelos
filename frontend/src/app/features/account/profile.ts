@@ -24,7 +24,7 @@ import { ProfileFields, profileControls } from './profile-fields';
     @if (session.me(); as me) {
     <div class="mx-auto max-w-3xl space-y-10">
       <div class="flex flex-wrap items-center gap-3">
-        <h1 class="text-2xl font-semibold tracking-tight">Mon profil</h1>
+        <h1 class="text-3xl font-medium tracking-tight">Mon profil</h1>
         @if (me.driver) {
           <z-badge zType="secondary">Conducteur</z-badge>
         }
@@ -35,9 +35,9 @@ import { ProfileFields, profileControls } from './profile-fields';
       </div>
 
       <section aria-labelledby="pf-title" class="space-y-4">
-        <h2 id="pf-title" class="text-lg font-semibold">Informations personnelles</h2>
+        <h2 id="pf-title" class="text-lg font-medium">Informations personnelles</h2>
         <p class="text-muted-foreground text-sm">E-mail : {{ me.email }}</p>
-        <form [formGroup]="profile" (ngSubmit)="saveProfile()" aria-labelledby="pf-title" class="bg-card grid gap-5 rounded-xl border p-6 shadow-sm sm:grid-cols-2">
+        <form [formGroup]="profile" (ngSubmit)="saveProfile()" aria-labelledby="pf-title" class="bg-card grid gap-5 rounded-xl border p-6 sm:grid-cols-2">
           <app-profile-fields [controls]="profile.controls" />
           <div class="flex justify-end border-t pt-5 sm:col-span-2">
             <button z-button type="submit" [zLoading]="savingProfile()" [zDisabled]="savingProfile()">Enregistrer le profil</button>
@@ -46,7 +46,7 @@ import { ProfileFields, profileControls } from './profile-fields';
       </section>
 
       <section aria-labelledby="veh-title" class="space-y-4">
-        <h2 id="veh-title" class="text-lg font-semibold">Mes véhicules</h2>
+        <h2 id="veh-title" class="text-lg font-medium">Mes véhicules</h2>
         @if (!me.driver) {
           <p class="text-muted-foreground text-sm">Ajoutez un véhicule pour pouvoir proposer des trajets.</p>
         }
@@ -59,7 +59,7 @@ import { ProfileFields, profileControls } from './profile-fields';
             <button type="button" class="underline" (click)="vehicles.reload()">Réessayer</button>
           </p>
         } @else {
-          <ul class="divide-y rounded-lg border">
+          <ul class="bg-card divide-y rounded-xl border overflow-hidden">
             @for (v of val(vehicles); track v.id) {
               <li class="flex flex-wrap items-center gap-3 p-3">
                 <div class="flex-1">
@@ -79,7 +79,7 @@ import { ProfileFields, profileControls } from './profile-fields';
           </ul>
         }
 
-        <form [formGroup]="vehicle" (ngSubmit)="saveVehicle()" aria-labelledby="vf-title" class="grid gap-4 rounded-lg border p-4 sm:grid-cols-2">
+        <form [formGroup]="vehicle" (ngSubmit)="saveVehicle()" aria-labelledby="vf-title" class="bg-card grid gap-4 rounded-xl border p-4 sm:grid-cols-2">
           <h3 id="vf-title" #vfTitle tabindex="-1" class="font-medium sm:col-span-2">
             {{ editingId() ? 'Modifier le véhicule' : 'Ajouter un véhicule' }}
           </h3>

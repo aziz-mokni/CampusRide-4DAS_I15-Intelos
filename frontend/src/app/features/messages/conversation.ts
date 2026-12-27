@@ -85,7 +85,7 @@ async function shrink(file: File): Promise<Blob> {
     <section aria-labelledby="chat-h" class="mx-auto flex h-[calc(100dvh-8rem)] max-w-3xl flex-col">
       <div class="mb-3 flex items-center gap-3">
         <a routerLink="/messages" class="text-muted-foreground text-sm hover:underline">← Messages</a>
-        <h1 id="chat-h" class="min-w-0 flex-1 truncate text-xl font-semibold tracking-tight">{{ title() }}</h1>
+        <h1 id="chat-h" class="min-w-0 flex-1 truncate text-xl font-medium tracking-tight">{{ title() }}</h1>
         @if (!fatal()) {
           <button z-button zType="ghost" zSize="sm" type="button" (click)="removeConversation()">
             <ng-icon name="lucideTrash2" aria-hidden="true" /> Supprimer la conversation
@@ -105,7 +105,7 @@ async function shrink(file: File): Promise<Blob> {
           aria-live="polite"
           aria-label="Messages de la conversation"
           tabindex="0"
-          class="bg-muted/30 flex-1 space-y-2 overflow-y-auto rounded-lg border p-3"
+          class="bg-muted/30 flex-1 space-y-2 overflow-y-auto rounded-xl border p-3"
         >
           @if (!loaded()) {
             <p class="text-muted-foreground text-sm">Chargement…</p>

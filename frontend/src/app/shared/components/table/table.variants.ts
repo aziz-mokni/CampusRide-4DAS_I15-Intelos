@@ -1,6 +1,6 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 
-export const tableVariants = cva('w-full caption-bottom text-sm [&_tbody_tr]:hover:bg-muted/50 [&_tbody_tr]:data-[state=selected]:bg-muted [&_th]:text-foreground [&_caption]:text-muted-foreground [&_caption]:mt-4 [&_caption]:text-sm [&_tbody]:border-0 [&_tbody_tr]:border-b [&_tbody_tr]:transition-colors [&_tbody_tr:last-child]:border-0 [&_td]:p-2 [&_td]:align-middle [&_td]:whitespace-nowrap [&_td:has([role=checkbox])]:pe-0 [&_td>[role=checkbox]]:translate-y-0.5 [&_th]:h-10 [&_th]:px-2 [&_th]:align-middle [&_th]:font-medium [&_th]:whitespace-nowrap [&_th:has([role=checkbox])]:pe-0 [&_th>[role=checkbox]]:translate-y-0.5 [&_thead_tr]:border-b', {
+export const tableVariants = cva('w-full caption-bottom text-sm tabular-nums [&_:is(th,td):first-child]:ps-4 [&_:is(th,td):last-child]:pe-4 [&_tbody_tr]:hover:bg-muted/50 [&_tbody_tr]:data-[state=selected]:bg-muted [&_th]:text-foreground [&_caption]:text-muted-foreground [&_caption]:mt-4 [&_caption]:text-sm [&_tbody]:border-0 [&_tbody_tr]:border-b [&_tbody_tr]:transition-colors [&_tbody_tr:last-child]:border-0 [&_td]:p-2 [&_td]:align-middle [&_td]:whitespace-nowrap [&_td:has([role=checkbox])]:pe-0 [&_td>[role=checkbox]]:translate-y-0.5 [&_th]:h-10 [&_th]:px-2 [&_th]:align-middle [&_th]:font-medium [&_th]:whitespace-nowrap [&_th:has([role=checkbox])]:pe-0 [&_th>[role=checkbox]]:translate-y-0.5 [&_thead_tr]:border-b', {
   variants: {
     zType: {
       default: '',

@@ -68,7 +68,7 @@ export const TYPE_ICONS = {
       class="notif-popover bg-popover text-popover-foreground w-[min(24rem,calc(100vw-2rem))] rounded-lg border p-0 shadow-lg"
     >
       <div class="flex items-center justify-between gap-2 border-b px-3 py-2">
-        <h2 id="notif-popover-title" class="text-sm font-semibold">Notifications</h2>
+        <h2 id="notif-popover-title" class="text-sm font-medium">Notifications</h2>
         @if (store.unreadCount()) {
           <button z-button zType="link" zSize="sm" type="button" (click)="store.markAllRead()">Tout marquer comme lu</button>
         }
