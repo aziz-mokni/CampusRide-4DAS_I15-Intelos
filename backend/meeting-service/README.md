@@ -16,12 +16,18 @@ Swagger : http://localhost:8086/swagger-ui.html
 ## API (prefixe /api/v1, JWT Keycloak obligatoire)
 | Methode | Endpoint | Description | Codes |
 |---|---|---|---|
-| POST | /conversations | Creer une conversation | 201, 400, 401 |
+| POST | /conversations | Creer une conversation, ou retrouver celle qui existe | 201, 200, 400, 401 |
 | GET | /conversations | Mes conversations | 200, 401 |
+| DELETE | /conversations/{id} | Supprimer la conversation pour moi | 204, 401, 403, 404 |
 | GET | /conversations/{id}/messages | Historique du chat | 200, 401, 403, 404 |
 | POST | /conversations/{id}/messages | Envoyer un message | 201, 400, 401, 403, 404 |
+| PUT | /conversations/{id}/messages/{messageId} | Modifier mon message | 200, 400, 401, 403, 404 |
+| DELETE | /conversations/{id}/messages/{messageId} | Supprimer mon message | 204, 401, 403, 404 |
+| POST | /conversations/{id}/attachments | Envoyer une photo | 201, 400, 401, 403, 404, 413 |
+| GET | /conversations/{id}/attachments/{attachmentId} | Telecharger une photo | 200, 401, 403, 404 |
 
 Via la Gateway : `http://localhost:8080/api/v1/conversations/**` (route `lb://MEETING`).
 
 ## Evenements
-Aucun evenement consomme ni publie.
+Publies sur l'exchange `covoiturage.events` : `message.received` (nouveau message, consomme par `notification-service`)
+et `message.read` (conversation lue, sans consommateur pour l'instant). Aucun evenement consomme.

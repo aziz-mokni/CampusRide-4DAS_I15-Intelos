@@ -56,7 +56,6 @@ Chaque message est une enveloppe : `eventId`, `type`, `occurredAt`, `payload`.
 
 ## Elements temporaires
 - `FakeTripClient`, `FakeTripsListener` et la queue `fake-trips.booking-created` simulent le service Trajets. Ils ne sont actifs que si `FAKE_TRIPS_ENABLED=true` (valeur par defaut) ; avec `false`, `RemoteTripClient` interroge le vrai trip-service.
-- La queue `debug.all-events` permet de lire tous les evenements dans RabbitMQ.
 
 ## Limite connue
 `RemoteTripClient` ne transmet pas encore de jeton JWT au trip-service. Quand la securite Keycloak sera activee cote trip-service, il faudra propager le jeton de la requete courante.
