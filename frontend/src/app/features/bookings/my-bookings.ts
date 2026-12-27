@@ -164,7 +164,7 @@ const time = (r: Row) => new Date(r.trip?.date ?? r.b.createdAt).getTime();
             </div>
             <div class="flex items-center gap-2">
               <input type="radio" id="pm-card" value="CARD" formControlName="method" class="accent-primary size-4" />
-              <label for="pm-card">Carte bancaire</label>
+              <label for="pm-card">Carte bancaire (débitée en euros via Stripe)</label>
             </div>
             <app-field-error [control]="payForm.controls.method" id="method-err" />
           </fieldset>

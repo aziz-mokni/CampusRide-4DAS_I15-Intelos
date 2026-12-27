@@ -1,5 +1,6 @@
 package tn.esprit.booking_service.entity;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -36,4 +37,8 @@ public class Payment {
     private PaymentStatus status = PaymentStatus.PENDING;
 
     private LocalDateTime paidAt;
+
+    /** Paiement Stripe à rembourser en cas d'annulation ; null si payé en espèces. */
+    @JsonIgnore
+    private String stripePaymentIntentId;
 }

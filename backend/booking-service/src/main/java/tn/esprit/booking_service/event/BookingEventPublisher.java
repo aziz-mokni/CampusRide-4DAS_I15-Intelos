@@ -20,9 +20,9 @@ public class BookingEventPublisher {
     public void bookingRejected(Booking booking)  { publish("booking.rejected", toEvent(booking)); }
     public void bookingCancelled(Booking booking) { publish("booking.cancelled", toEvent(booking)); }
 
-    public void paymentCompleted(Payment payment) {
+    public void paymentCompleted(Payment payment, String passengerId) {
         publish("payment.completed", new PaymentEvent(
-                payment.getId(), payment.getBookingId(), payment.getAmount(), payment.getMethod().name()));
+                payment.getId(), payment.getBookingId(), passengerId, payment.getAmount(), payment.getMethod().name()));
     }
 
     private BookingEvent toEvent(Booking b) {

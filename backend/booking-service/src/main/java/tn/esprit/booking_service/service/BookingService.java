@@ -3,6 +3,7 @@ package tn.esprit.booking_service.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.booking_service.client.StripeClient;
 import tn.esprit.booking_service.client.TripClient;
 import tn.esprit.booking_service.client.UserClient;
 import tn.esprit.booking_service.client.UserClient.CurrentUser;
@@ -36,6 +37,7 @@ public class BookingService {
     private final TripClient tripClient;
     private final UserClient userClient;
     private final BookingEventPublisher eventPublisher;
+    private final StripeClient stripe;
 
     public Booking create(BookingRequest request) {
         // Un passager bloqué ne peut pas réserver (403)
@@ -106,6 +108,10 @@ public class BookingService {
                     refund.setAmount(p.getAmount());
                     refund.setReason("Réservation annulée");
                     refundRepository.save(refund);
+                    // Payé via Stripe : on rend l'argent. Si Stripe refuse, l'exception annule toute la transaction.
+                    if (p.getStripePaymentIntentId() != null) {
+                        stripe.refund(p.getStripePaymentIntentId(), "refund-" + p.getId());
+                    }
                 });
 
         eventPublisher.bookingCancelled(booking); // Trajets rendra les places
@@ -131,7 +137,7 @@ public class BookingService {
         payment.setPaidAt(LocalDateTime.now());
 
         Payment saved = paymentRepository.save(payment);
-        eventPublisher.paymentCompleted(saved);
+        eventPublisher.paymentCompleted(saved, booking.getPassengerId());
         return saved;
     }
 

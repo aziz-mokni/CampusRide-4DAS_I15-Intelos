@@ -51,7 +51,7 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 |---|---|---|---|
 | Frontend | Keycloak | connexion, inscription, renouvellement du jeton | non |
 | Frontend | OpenStreetMap, Nominatim, OSRM | carte, adresse, itinéraire | non |
-| Réservations | Stripe | payer par carte, puis confirmer le paiement | non |
+| Réservations | Stripe | payer par carte, confirmer le paiement, rembourser une annulation | non |
 | Utilisateurs | Keycloak (admin) | un admin crée un compte ; suppression d'un compte | oui |
 | Notifications | Keycloak (jeton de service) | avant `GET /users/{id}` | oui |
 | Notifications | SMTP (Mailpit) | e-mail | oui |
@@ -73,7 +73,7 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 | `message.received` | Messagerie | envoyer un message | Notifications | notification (sans e-mail) |
 | `sanction.applied` | Réputation | avertissement ou suspension décidés par un admin | Notifications | notification + e-mail |
 | `block.requested` | Réputation | bannissement décidé par un admin | Utilisateurs | bloque le compte, puis `user.blocked` |
-| `payment.completed` | Réservations | payer | Notifications | **aucun** (voir ci-dessous) |
+| `payment.completed` | Réservations | payer | Notifications | notification + e-mail au passager |
 | `trip.cancelled` | Trajets | annuler un trajet, `user.blocked` | Notifications | notifie le conducteur seulement (voir ci-dessous) |
 | `trip.completed` | Trajets | terminer un trajet | Notifications, Réputation | notifie le conducteur ; ouvre les avis entre conducteur et passagers |
 | `review.published` | Réputation | publier un avis | Notifications | notification + e-mail à la personne évaluée |
@@ -96,7 +96,6 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 
 - **Une suspension n'est appliquée que par le frontend** : la personne est notifiée (`sanction.applied`), puis le frontend lit `GET /users/{id}/sanctions` et affiche la page « Compte suspendu » jusqu'à la date de fin. Les autres services ne la vérifient pas.
 - **Réputation ne connaît que les réservations confirmées depuis qu'elle écoute `booking.confirmed`** : pour un trajet réservé avant, un admin doit encore appeler `POST /completed-trips` à la main.
-- **`payment.completed` ne notifie personne** : son contenu n'a ni `userId` ni `passengerId`, donc Notifications ne trouve pas de destinataire.
 - **Les passagers ne sont pas prévenus d'un trajet annulé ou terminé** : `trip.cancelled` et `trip.completed` ne contiennent que le conducteur.
 - `payment.failed` est écouté mais jamais publié.
 - La file `debug.all-events` reçoit une copie de tout et n'a aucun consommateur : elle grossit sans fin.

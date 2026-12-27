@@ -1,14 +1,10 @@
 package tn.esprit.booking_service.service;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.web.client.RestClientException;
-import org.springframework.web.server.ResponseStatusException;
 import tn.esprit.booking_service.client.StripeClient;
 import tn.esprit.booking_service.entity.Booking;
 import tn.esprit.booking_service.entity.Payment;
@@ -20,10 +16,10 @@ import tn.esprit.booking_service.exception.ConflictException;
 import tn.esprit.booking_service.repository.PaymentRepository;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.Map;
 
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CardPaymentService {
@@ -33,8 +29,12 @@ public class CardPaymentService {
     private final BookingEventPublisher eventPublisher;
     private final StripeClient stripe;
 
-    @Value("${stripe.currency:eur}")
-    private String currency;
+    /** Minimum accepté par Stripe : 0,50 €. */
+    private static final long MIN_CENTS = 50;
+
+    // Notre compte Stripe n'accepte pas le dinar : le prix en DT est débité en euros, à ce taux fixe (1 DT = x €)
+    @Value("${stripe.eur-rate}")
+    private BigDecimal eurRate;
 
     @Value("${app.frontend-url:http://localhost:4200}")
     private String frontendUrl;
@@ -44,23 +44,24 @@ public class CardPaymentService {
         if (paymentRepository.findByBookingId(bookingId).isPresent()) {
             throw new ConflictException("Cette réservation est déjà payée");
         }
+        long cents = euroCents(booking);
+        if (cents < MIN_CENTS) {
+            throw new ConflictException("Montant trop faible pour un paiement par carte : payez en espèces");
+        }
 
         var form = new LinkedMultiValueMap<String, String>();
         form.add("mode", "payment");
         form.add("client_reference_id", bookingId);
         form.add("line_items[0][quantity]", "1");
-        form.add("line_items[0][price_data][currency]", currency);
-        form.add("line_items[0][price_data][unit_amount]", String.valueOf(minorUnits(booking)));
+        form.add("line_items[0][price_data][currency]", "eur");
+        form.add("line_items[0][price_data][unit_amount]", String.valueOf(cents));
         form.add("line_items[0][price_data][product_data][name]", "Réservation CampusRide");
+        form.add("line_items[0][price_data][product_data][description]",
+                booking.getTotalPrice() + " DT, au taux de 1 DT = " + eurRate + " €");
         form.add("success_url", frontendUrl + "/bookings?paid=" + bookingId + "&session_id={CHECKOUT_SESSION_ID}");
         form.add("cancel_url", frontendUrl + "/bookings");
 
-        try {
-            return (String) stripe.createSession(form).get("url");
-        } catch (RestClientException e) {
-            log.warn("Stripe : {}", e.getMessage());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Stripe indisponible ou refus");
-        }
+        return (String) stripe.createSession(form).get("url");
     }
 
     @Transactional
@@ -72,17 +73,10 @@ public class CardPaymentService {
         }
         Booking booking = payable(bookingId);
 
-        Map<?, ?> session;
-        try {
-            session = stripe.getSession(sessionId);
-        } catch (RestClientException e) {
-            log.warn("Stripe : {}", e.getMessage());
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Vérification Stripe impossible");
-        }
-
+        Map<?, ?> session = stripe.getSession(sessionId);
         boolean valid = "paid".equals(session.get("payment_status"))
                 && bookingId.equals(session.get("client_reference_id"))
-                && ((Number) session.get("amount_total")).longValue() == minorUnits(booking);
+                && ((Number) session.get("amount_total")).longValue() == euroCents(booking);
         if (!valid) {
             throw new ConflictException("Paiement non confirmé par Stripe");
         }
@@ -93,9 +87,10 @@ public class CardPaymentService {
         payment.setMethod(PaymentMethod.CARD);
         payment.setStatus(PaymentStatus.COMPLETED);
         payment.setPaidAt(LocalDateTime.now());
+        payment.setStripePaymentIntentId((String) session.get("payment_intent"));
 
         Payment saved = paymentRepository.save(payment);
-        eventPublisher.paymentCompleted(saved);
+        eventPublisher.paymentCompleted(saved, booking.getPassengerId());
         return saved;
     }
 
@@ -107,9 +102,8 @@ public class CardPaymentService {
         return booking;
     }
 
-    // Le dinar a 3 décimales : 15 DT = 15000
-    private long minorUnits(Booking booking) {
-        int factor = "tnd".equalsIgnoreCase(currency) ? 1000 : 100;
-        return booking.getTotalPrice().multiply(BigDecimal.valueOf(factor)).longValueExact();
+    private long euroCents(Booking booking) {
+        return booking.getTotalPrice().multiply(eurRate).movePointRight(2)
+                .setScale(0, RoundingMode.HALF_UP).longValueExact();
     }
 }
