@@ -172,7 +172,7 @@ async function seed(a) {
 
   // 1. Finished: Aziz drove Imen and Nour to Tunis. Imen and Aziz reviewed each other; Nour has not yet (live demo).
   const t1 = await trip(aziz, esprit, barcelone, soon, 3, 4);
-  await book(imen, t1, 'CARD');
+  await book(imen, t1, 'CASH'); // CARD needs a person on Stripe's page
   await book(nour, t1, 'CASH');
   await complete(aziz, t1, [imen, nour]);
   await review(imen, aziz, t1, 5, 'Ponctuel et conduite prudente. Je recommande !');
