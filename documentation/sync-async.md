@@ -35,6 +35,8 @@ Le backend n'a pas de push (ni WebSocket ni SSE) : le frontend **interroge régu
 
 ### Service → service
 
+Tous ces appels passent par **OpenFeign**, qui trouve le service par son nom dans Eureka (`lb://USERS`, `lb://TRIPS`) et transmet le JWT de l'appelant. Délais : 2 s pour la connexion, 3 s pour la réponse. Trajets, Réservations et Réputation répondent 503 si le service appelé est en panne ; un coupe-circuit Resilience4j cesse alors de l'appeler pendant 15 s.
+
 | Appelant | Appelé | Quand |
 |---|---|---|
 | Trajets | Utilisateurs `GET /users/me`, `GET /users/{id}/vehicles` | publier un trajet (conducteur actif avec véhicule) |
