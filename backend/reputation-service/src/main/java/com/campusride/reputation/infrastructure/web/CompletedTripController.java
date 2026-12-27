@@ -2,6 +2,8 @@ package com.campusride.reputation.infrastructure.web;
 
 import com.campusride.reputation.application.CompletedTripService;
 import com.campusride.reputation.domain.model.CompletedTrip;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotEmpty;
@@ -30,6 +32,11 @@ class CompletedTripController {
         this.trips = trips;
     }
 
+    @Operation(summary = "Enregistrer un trajet terminé à la main (administrateur)")
+    @ApiResponse(responseCode = "201", description = "Trajet enregistré")
+    @ApiResponse(responseCode = "400", description = "Champ invalide")
+    @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs")
+    @ApiResponse(responseCode = "409", description = "Trajet déjà enregistré")
     @PostMapping
     ResponseEntity<CompletedTrip> record(@Valid @RequestBody RecordTrip body) {
         CompletedTrip trip = trips.record(body.tripId(), body.driverId(), body.passengerIds(), body.completedAt());
@@ -37,11 +44,18 @@ class CompletedTripController {
         return ResponseEntity.created(location).body(trip);
     }
 
+    @Operation(summary = "Consulter un trajet terminé et la date limite des avis")
+    @ApiResponse(responseCode = "200", description = "Trajet terminé")
+    @ApiResponse(responseCode = "404", description = "Trajet inconnu ou non terminé")
     @GetMapping("/{tripId}")
     CompletedTrip get(@PathVariable String tripId) {
         return trips.get(tripId);
     }
 
+    @Operation(summary = "Supprimer un trajet terminé (administrateur)")
+    @ApiResponse(responseCode = "204", description = "Trajet supprimé")
+    @ApiResponse(responseCode = "403", description = "Réservé aux administrateurs")
+    @ApiResponse(responseCode = "404", description = "Trajet inconnu")
     @DeleteMapping("/{tripId}")
     ResponseEntity<Void> delete(@PathVariable String tripId) {
         trips.delete(tripId);
