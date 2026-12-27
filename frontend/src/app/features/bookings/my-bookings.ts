@@ -22,7 +22,7 @@ import { ZardBadgeComponent } from '@/shared/components/badge';
 import { ZardButtonComponent } from '@/shared/components/button';
 import { ZardEmptyComponent } from '@/shared/components/empty';
 import { ZardSkeletonComponent } from '@/shared/components/skeleton';
-import { API, Booking, Payment, PaymentMethod, PaymentStatus, TripResponse } from '../../core/api.models';
+import { API, Booking, Payment, PaymentMethod, PaymentStatus, TripResponse, isId } from '../../core/api.models';
 import { Session } from '../../core/auth';
 import { FORM_HELPERS, applyProblem, clean, submittable } from '../../core/forms';
 import { Toaster } from '../../core/toast';
@@ -220,7 +220,7 @@ export class MyBookings {
     const query = inject(ActivatedRoute).snapshot.queryParamMap;
     const bookingId = query.get('paid');
     const sessionId = query.get('session_id');
-    if (!bookingId || !sessionId) {
+    if (!bookingId || !sessionId || !isId(bookingId)) {
       this.load();
       return;
     }

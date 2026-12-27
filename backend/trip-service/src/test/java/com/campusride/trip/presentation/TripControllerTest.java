@@ -64,6 +64,19 @@ class TripControllerTest {
     }
 
     @Test
+    void createLocationRejectsHtmlAndTooLongNames() throws Exception {
+        for (String body : List.of(
+                "{\"campus\":\"<img src=x onerror=alert(1)>\",\"ville\":\"Ariana\",\"adresse\":\"Ghazela\"}",
+                "{\"ville\":\"" + "x".repeat(256) + "\",\"adresse\":\"Ghazela\"}")) {
+            mockMvc.perform(post("/api/v1/trips/locations")
+                            .with(jwt().jwt(j -> j.subject("user-1")))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Test
     void createLocationAcceptsMissingCampus() throws Exception {
         when(createLocation.execute(null, "Ariana", "Ghazela", null, null)).thenReturn(dep);
 

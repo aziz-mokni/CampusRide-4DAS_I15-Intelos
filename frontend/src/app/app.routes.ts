@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { isId } from './core/api.models';
 import { adminGuard, authGuard } from './core/auth';
 
 export const routes: Routes = [
@@ -10,6 +11,7 @@ export const routes: Routes = [
   {
     path: '',
     loadComponent: () => import('./layout/shell').then((m) => m.Shell),
+    canMatch: [(_route, segments) => segments.every((s) => isId(s.path))], // ids end up in API paths
     canActivateChild: [authGuard],
     children: [
       { path: 'onboarding', title: 'Bienvenue', loadComponent: () => import('./features/account/onboarding').then((m) => m.Onboarding) },

@@ -46,6 +46,13 @@ const GEO_MESSAGES: Record<GeoState, string> = {
   unsupported: "Votre navigateur ne permet pas la géolocalisation.",
 };
 
+/** Leaflet renders a string as HTML, and place names are typed by users: always give it an element. */
+function textNode(text: string): HTMLElement {
+  const el = document.createElement('span');
+  el.textContent = text;
+  return el;
+}
+
 @Component({
   selector: 'app-trip-live',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -211,8 +218,8 @@ export class TripLive {
         : L.polyline([r.a, r.b], { color: '#2563eb', weight: 3, opacity: 0.7, dashArray: '6 8' });
       const layer = L.featureGroup([
         line,
-        L.circleMarker(r.a, { radius: 7, color: '#fff', weight: 2, fillColor: '#1e3a8a', fillOpacity: 1 }).bindTooltip(`Départ : ${r.from}`),
-        L.circleMarker(r.b, { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip(`Arrivée : ${r.to}`),
+        L.circleMarker(r.a, { radius: 7, color: '#fff', weight: 2, fillColor: '#1e3a8a', fillOpacity: 1 }).bindTooltip(textNode(`Départ : ${r.from}`)),
+        L.circleMarker(r.b, { radius: 7, color: '#fff', weight: 2, fillColor: '#2563eb', fillOpacity: 1 }).bindTooltip(textNode(`Arrivée : ${r.to}`)),
       ]).addTo(map);
       // Frame the itinerary unless live tracking already owns the view.
       if (!this.marker) map.fitBounds(layer.getBounds(), { padding: [32, 32], maxZoom: 13, animate: false });

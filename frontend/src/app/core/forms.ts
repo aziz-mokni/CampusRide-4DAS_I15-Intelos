@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, Directive, inject, input } from '@angular/core';
-import { AbstractControl, FormGroup, NgControl, ValidationErrors, ValidatorFn } from '@angular/forms';
+import { AbstractControl, FormGroup, NgControl, ValidationErrors, ValidatorFn, Validators } from '@angular/forms';
 
 /**
  * Client-side mirrors of the backend bean-validation rules. Every form must validate with these
@@ -10,6 +10,12 @@ export const V = {
   /** @NotBlank: rejects '', null and whitespace-only. */
   notBlank: ((c: AbstractControl) =>
     typeof c.value === 'string' ? (c.value.trim() ? null : { required: true }) : c.value == null ? { required: true } : null) as ValidatorFn,
+
+  /** Place names: no HTML, same rule as trip-service. */
+  noHtml: Validators.pattern(/^[^<>]*$/),
+
+  /** 8 to 20 digits, spaces and the usual separators, with an optional leading +. */
+  phone: Validators.pattern(/^\+?[\d\s().-]{8,20}$/),
 
   /** @Future on an <input type="datetime-local"> value. */
   future: ((c: AbstractControl) =>
