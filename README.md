@@ -43,6 +43,8 @@ Spring Boot · Spring Cloud OpenFeign · Resilience4j · OpenAPI / Swagger · Po
 docker compose up -d --build     # toute la plateforme, frontend compris : http://localhost:4200
 ```
 
+Pour le paiement par carte, créer d'abord `backend/booking-service/.env` (ignoré par git) avec une clé Stripe de test : `STRIPE_SECRET_KEY=sk_test_...`. Les prix sont en dinars, mais Stripe débite des euros (compte sans dinar) au taux `STRIPE_EUR_RATE` (0.30 par défaut).
+
 Pour développer le frontend, libérer d'abord le port 4200 :
 
 ```bash

@@ -689,6 +689,17 @@
       ]
     },
     {
+      "clientId": "notification-service",
+      "description": "Jeton de service (client credentials) : Notifications lit l'e-mail du destinataire",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "change-me",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": true
+    },
+    {
       "id": "20e84dce-022b-40bc-b538-220223ea9dc1",
       "clientId": "campusride-api",
       "name": "",

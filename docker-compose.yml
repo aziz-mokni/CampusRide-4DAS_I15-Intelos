@@ -142,6 +142,8 @@ services:
     ports:
       - "8180:8080"
     volumes:
+      # Comptes et réglages conservés si le conteneur est recréé. Le realm n'est importé que dans un volume vide.
+      - keycloak_data:/opt/keycloak/data
       # Export du realm "covoiturage" (clients + rôles, sans utilisateurs)
       - ./keycloak:/opt/keycloak/data/import
       # Thème de connexion CampusRide (realm loginTheme "campusride")
@@ -244,7 +246,9 @@ services:
       TRIPS_URL: http://trip-service:8082
       FAKE_USERS_ENABLED: "false"     # vrai user-auth-service
       USERS_URL: http://user-auth-service:8081
-      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+    env_file:   # STRIPE_SECRET_KEY=sk_test_... (hors git) ; sans ce fichier, seul le paiement par carte échoue
+      - path: ./backend/booking-service/.env
+        required: false
     healthcheck:
       <<: *spring-health
       test: ["CMD", "curl", "-fsS", "http://localhost:8083/actuator/health"]
@@ -384,5 +388,6 @@ services:
 volumes:
   postgres_data:
   mongo_data:
+  keycloak_data:
   notifications_data:
   pgadmin_data:
