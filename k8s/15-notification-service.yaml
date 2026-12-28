@@ -1,0 +1,80 @@
+# Notifications (service commun)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: notification-service
+  namespace: campusride
+  labels: {app: notification-service}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: notification-service}
+  template:
+    metadata:
+      labels: {app: notification-service}
+    spec:
+      containers:
+        - name: notification-service
+          image: campusride-4das_i15-intelos-notification-service:latest
+          imagePullPolicy: Never   # image construite localement par docker compose build
+          ports:
+            - containerPort: 8085
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+            - name: EUREKA_ENABLED
+              value: "true"
+            - name: EUREKA_URL
+              value: "http://discovery-server:8761/eureka"
+            - name: RABBITMQ_HOST
+              value: "host.docker.internal"
+            - name: RABBITMQ_PORT
+              value: "5672"
+            - name: KEYCLOAK_JWK_URI
+              value: "http://host.docker.internal:8180/realms/covoiturage/protocol/openid-connect/certs"
+            - name: H2_URL
+              value: "jdbc:h2:file:/app/data/notification_db;AUTO_SERVER=TRUE"
+            - name: KEYCLOAK_TOKEN_URI
+              value: "http://host.docker.internal:8180/realms/covoiturage/protocol/openid-connect/token"
+            - name: MAIL_ENABLED
+              value: "true"
+            - name: MAIL_HOST
+              value: "host.docker.internal"
+            - name: MAIL_PORT
+              value: "1025"
+          resources:
+            requests: {cpu: 100m, memory: 300Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          # Demarrage Spring : jusqu'a 5 min toleres
+          startupProbe:
+            httpGet: {path: /actuator/health, port: 8085}
+            periodSeconds: 10
+            failureThreshold: 30
+          # Pret a recevoir du trafic ?
+          readinessProbe:
+            httpGet: {path: /actuator/health, port: 8085}
+            periodSeconds: 10
+            failureThreshold: 3
+          # Bloque ? Kubernetes redemarre le conteneur
+          livenessProbe:
+            httpGet: {path: /actuator/health, port: 8085}
+            periodSeconds: 15
+            failureThreshold: 6
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+      volumes:
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: notification-service
+  namespace: campusride
+spec:
+  type: ClusterIP
+  selector: {app: notification-service}
+  ports:
+    - port: 8085
+      targetPort: 8085

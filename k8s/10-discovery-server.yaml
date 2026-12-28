@@ -1,0 +1,54 @@
+# Eureka : registre des services (http://localhost:8761)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discovery-server
+  namespace: campusride
+  labels: {app: discovery-server}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: discovery-server}
+  template:
+    metadata:
+      labels: {app: discovery-server}
+    spec:
+      containers:
+        - name: discovery-server
+          image: campusride-4das_i15-intelos-discovery-server:latest
+          imagePullPolicy: Never   # image construite localement par docker compose build
+          ports:
+            - containerPort: 8761
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+          resources:
+            requests: {cpu: 100m, memory: 300Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          # Demarrage Spring : jusqu'a 5 min toleres
+          startupProbe:
+            httpGet: {path: /actuator/health, port: 8761}
+            periodSeconds: 10
+            failureThreshold: 30
+          # Pret a recevoir du trafic ?
+          readinessProbe:
+            httpGet: {path: /actuator/health, port: 8761}
+            periodSeconds: 10
+            failureThreshold: 3
+          # Bloque ? Kubernetes redemarre le conteneur
+          livenessProbe:
+            httpGet: {path: /actuator/health, port: 8761}
+            periodSeconds: 15
+            failureThreshold: 6
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: discovery-server
+  namespace: campusride
+spec:
+  type: LoadBalancer
+  selector: {app: discovery-server}
+  ports:
+    - port: 8761
+      targetPort: 8761

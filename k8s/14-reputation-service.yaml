@@ -1,0 +1,68 @@
+# Reputation et Moderation (Aziz)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: reputation-service
+  namespace: campusride
+  labels: {app: reputation-service}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: reputation-service}
+  template:
+    metadata:
+      labels: {app: reputation-service}
+    spec:
+      containers:
+        - name: reputation-service
+          image: campusride-4das_i15-intelos-reputation-service:latest
+          imagePullPolicy: Never   # image construite localement par docker compose build
+          ports:
+            - containerPort: 8084
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+            - name: EUREKA_ENABLED
+              value: "true"
+            - name: EUREKA_URL
+              value: "http://discovery-server:8761/eureka"
+            - name: RABBITMQ_HOST
+              value: "host.docker.internal"
+            - name: RABBITMQ_PORT
+              value: "5672"
+            - name: KEYCLOAK_JWK_URI
+              value: "http://host.docker.internal:8180/realms/covoiturage/protocol/openid-connect/certs"
+            - name: SECURITY_ENABLED
+              value: "true"
+            - name: MONGODB_URI
+              value: "mongodb://reputation_svc:reputation_svc@host.docker.internal:27018/reputation?maxPoolSize=10&connectTimeoutMS=10000&serverSelectionTimeoutMS=10000"
+          resources:
+            requests: {cpu: 100m, memory: 300Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          # Demarrage Spring : jusqu'a 5 min toleres
+          startupProbe:
+            httpGet: {path: /actuator/health, port: 8084}
+            periodSeconds: 10
+            failureThreshold: 30
+          # Pret a recevoir du trafic ?
+          readinessProbe:
+            httpGet: {path: /actuator/health, port: 8084}
+            periodSeconds: 10
+            failureThreshold: 3
+          # Bloque ? Kubernetes redemarre le conteneur
+          livenessProbe:
+            httpGet: {path: /actuator/health, port: 8084}
+            periodSeconds: 15
+            failureThreshold: 6
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: reputation-service
+  namespace: campusride
+spec:
+  type: ClusterIP
+  selector: {app: reputation-service}
+  ports:
+    - port: 8084
+      targetPort: 8084

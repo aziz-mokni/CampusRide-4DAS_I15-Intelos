@@ -1,0 +1,82 @@
+# Trajets (Sahar) : 2 replicas = repartition de charge
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: trip-service
+  namespace: campusride
+  labels: {app: trip-service}
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: trip-service}
+  template:
+    metadata:
+      labels: {app: trip-service}
+    spec:
+      containers:
+        - name: trip-service
+          image: campusride-4das_i15-intelos-trip-service:latest
+          imagePullPolicy: Never   # image construite localement par docker compose build
+          ports:
+            - containerPort: 8082
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=75 -XX:+ExitOnOutOfMemoryError"
+            - name: EUREKA_ENABLED
+              value: "true"
+            - name: EUREKA_URL
+              value: "http://discovery-server:8761/eureka"
+            - name: RABBITMQ_HOST
+              value: "host.docker.internal"
+            - name: RABBITMQ_PORT
+              value: "5672"
+            - name: KEYCLOAK_JWK_URI
+              value: "http://host.docker.internal:8180/realms/covoiturage/protocol/openid-connect/certs"
+            - name: DB_HOST
+              value: "host.docker.internal"
+            - name: DB_PORT
+              value: "5433"
+            - name: SPRING_DATASOURCE_HIKARI_MAXIMUMPOOLSIZE
+              value: "5"
+            - name: SPRING_DATASOURCE_HIKARI_CONNECTIONTIMEOUT
+              value: "10000"
+            - name: DB_NAME
+              value: "trip_db"
+            - name: DB_USER
+              value: "trip_svc"
+            - name: DB_PASSWORD
+              value: "trip_svc"
+            - name: SECURITY_ENABLED
+              value: "true"
+            - name: USERS_MOCK_ENABLED
+              value: "false"
+          resources:
+            requests: {cpu: 100m, memory: 300Mi}
+            limits: {cpu: "1", memory: 512Mi}
+          # Demarrage Spring : jusqu'a 5 min toleres
+          startupProbe:
+            httpGet: {path: /actuator/health, port: 8082}
+            periodSeconds: 10
+            failureThreshold: 30
+          # Pret a recevoir du trafic ?
+          readinessProbe:
+            httpGet: {path: /actuator/health, port: 8082}
+            periodSeconds: 10
+            failureThreshold: 3
+          # Bloque ? Kubernetes redemarre le conteneur
+          livenessProbe:
+            httpGet: {path: /actuator/health, port: 8082}
+            periodSeconds: 15
+            failureThreshold: 6
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: trip-service
+  namespace: campusride
+spec:
+  type: ClusterIP
+  selector: {app: trip-service}
+  ports:
+    - port: 8082
+      targetPort: 8082
