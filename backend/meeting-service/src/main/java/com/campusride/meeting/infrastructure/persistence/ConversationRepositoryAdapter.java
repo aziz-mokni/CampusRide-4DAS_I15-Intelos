@@ -4,7 +4,12 @@ import com.campusride.meeting.domain.model.Conversation;
 import com.campusride.meeting.domain.model.Message;
 import com.campusride.meeting.domain.model.MessageType;
 import com.campusride.meeting.domain.port.ConversationRepository;
+import jakarta.annotation.PostConstruct;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
@@ -17,6 +22,13 @@ import java.util.Optional;
 public class ConversationRepositoryAdapter implements ConversationRepository {
 
     private final SpringDataConversationRepository repo;
+    private final MongoTemplate mongo;
+
+    /** Les conversations creees avant le numero de version en recoivent un, sinon elles seraient vues comme nouvelles. */
+    @PostConstruct
+    void addMissingVersions() {
+        mongo.updateMulti(Query.query(Criteria.where("version").exists(false)), Update.update("version", 0L), ConversationDocument.class);
+    }
 
     @Override
     public Optional<Conversation> findById(String id) {
@@ -50,7 +62,7 @@ public class ConversationRepositoryAdapter implements ConversationRepository {
                 .participantIds(new ArrayList<>(c.getParticipantIds()))
                 .messages(new ArrayList<>(messages))
                 .clearedAt(c.getClearedAt() == null ? new HashMap<>() : new HashMap<>(c.getClearedAt()))
-                .createdAt(c.getCreatedAt())
+                .createdAt(c.getCreatedAt()).version(c.getVersion())
                 .build();
     }
 
@@ -70,7 +82,7 @@ public class ConversationRepositoryAdapter implements ConversationRepository {
                 .participantIds(new ArrayList<>(d.getParticipantIds()))
                 .messages(new ArrayList<>(messages))
                 .clearedAt(d.getClearedAt() == null ? new HashMap<>() : new HashMap<>(d.getClearedAt()))
-                .createdAt(d.getCreatedAt())
+                .createdAt(d.getCreatedAt()).version(d.getVersion())
                 .build();
     }
 }

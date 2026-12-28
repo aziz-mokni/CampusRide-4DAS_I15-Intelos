@@ -70,7 +70,7 @@ function textNode(text: string): HTMLElement {
         <div class="flex flex-wrap items-center gap-3">
           <p class="text-lg">
             <span class="font-medium">{{ place(t.departure) }}</span>
-            <span aria-hidden="true">→</span><span class="sr-only">vers</span>
+            <span aria-hidden="true">&nbsp;→&ngsp;</span><span class="sr-only">vers</span>
             <span class="font-medium">{{ place(t.arrival) }}</span>
           </p>
           <z-badge [zType]="t.status === 'CANCELLED' ? 'destructive' : 'secondary'">{{ statusLabel[t.status] }}</z-badge>

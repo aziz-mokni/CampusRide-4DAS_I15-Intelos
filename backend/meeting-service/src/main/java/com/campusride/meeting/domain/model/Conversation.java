@@ -16,6 +16,8 @@ public class Conversation {
     /** userId -> moment ou cet utilisateur a "supprime" la conversation : les messages anterieurs lui sont masques. */
     @Builder.Default private Map<String, Instant> clearedAt = new HashMap<>();
     private Instant createdAt;
+    /** Numero de version : refuse un enregistrement si quelqu'un a ecrit entre-temps. */
+    private Long version;
 
     public boolean isParticipant(String userId) {
         return userId != null && participantIds.contains(userId);

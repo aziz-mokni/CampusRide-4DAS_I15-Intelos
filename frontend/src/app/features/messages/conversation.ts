@@ -82,13 +82,13 @@ async function shrink(file: File): Promise<Blob> {
   imports: [ReactiveFormsModule, RouterLink, NgIcon, ZardButtonComponent, ZardTextareaComponent, FORM_HELPERS, ChatImage],
   viewProviders: [provideIcons({ lucideSendHorizontal, lucideImage, lucideMapPin, lucidePencil, lucideTrash2 })],
   template: `
-    <section aria-labelledby="chat-h" class="mx-auto flex h-[calc(100dvh-8rem)] max-w-3xl flex-col">
+    <section aria-labelledby="chat-h" class="mx-auto flex h-[calc(100dvh-10.5rem)] md:h-[calc(100dvh-8.5rem)] max-w-3xl flex-col">
       <div class="mb-3 flex items-center gap-3">
         <a routerLink="/messages" class="text-muted-foreground text-sm hover:underline">← Messages</a>
         <h1 id="chat-h" class="min-w-0 flex-1 truncate text-xl font-medium tracking-tight">{{ title() }}</h1>
         @if (!fatal()) {
           <button z-button zType="ghost" zSize="sm" type="button" (click)="removeConversation()">
-            <ng-icon name="lucideTrash2" aria-hidden="true" /> Supprimer la conversation
+            <ng-icon name="lucideTrash2" aria-hidden="true" /><span class="max-sm:sr-only">Supprimer la conversation</span>
           </button>
         }
       </div>
@@ -105,12 +105,12 @@ async function shrink(file: File): Promise<Blob> {
           aria-live="polite"
           aria-label="Messages de la conversation"
           tabindex="0"
-          class="bg-muted/30 flex-1 space-y-2 overflow-y-auto rounded-xl border p-3"
+          class="bg-muted/30 relative flex-1 space-y-2 overflow-y-auto rounded-xl border p-3"
         >
           @if (!loaded()) {
             <p class="text-muted-foreground text-sm">Chargement…</p>
           } @else if (!bubbles().length) {
-            <p class="text-muted-foreground text-sm">Aucun message. Écrivez le premier !</p>
+            <p class="text-muted-foreground text-sm">Aucun message. Écrivez le premier.</p>
           }
           @for (m of bubbles(); track m.id) {
             @let mine = m.senderId === session.sub;
@@ -166,7 +166,7 @@ async function shrink(file: File): Promise<Blob> {
                     }
                   }
                 }
-                <p class="mt-1 flex flex-wrap items-center gap-x-2 text-[11px] opacity-75">
+                <p class="mt-1 flex flex-wrap items-center gap-x-2 text-xs opacity-75">
                   @switch (m.state) {
                     @case ('sending') { Envoi… }
                     @case ('failed') {

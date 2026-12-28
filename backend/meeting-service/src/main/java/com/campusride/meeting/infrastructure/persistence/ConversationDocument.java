@@ -2,6 +2,7 @@ package com.campusride.meeting.infrastructure.persistence;
 
 import lombok.*;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.annotation.Version;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.Instant;
@@ -19,4 +20,5 @@ public class ConversationDocument {
     @Builder.Default private List<MessageDocument> messages = new ArrayList<>();
     @Builder.Default private Map<String, Instant> clearedAt = new HashMap<>();
     private Instant createdAt;
+    @Version private Long version;
 }

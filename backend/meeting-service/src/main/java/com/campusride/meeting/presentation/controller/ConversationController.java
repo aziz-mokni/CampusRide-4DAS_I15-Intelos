@@ -10,9 +10,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.resilience.annotation.Retryable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
@@ -28,6 +30,8 @@ import java.util.List;
 @RequestMapping("/api/v1/conversations")
 @Tag(name = "Messagerie")
 @RequiredArgsConstructor
+// Deux ecritures en meme temps sur une conversation : la seconde est rejouee sur la version a jour, sans perdre de message.
+@Retryable(includes = OptimisticLockingFailureException.class, maxRetries = 20, delay = 10, jitter = 10)
 public class ConversationController {
 
     private final CreateConversationUseCase createConversation;

@@ -42,8 +42,8 @@ interface View {
       @if (view(); as s) {
         <div class="grid gap-4 sm:grid-cols-3">
           <div class="bg-card rounded-xl border p-5"><p class="text-muted-foreground text-sm">Réservations (filtre actuel)</p><p class="mt-1 text-3xl font-medium tabular-nums">{{ s.total }}</p></div>
-          <div class="bg-card rounded-xl border p-5"><p class="text-muted-foreground text-sm">Places sur cette page</p><p class="mt-1 text-3xl font-medium tabular-nums">{{ seats(s.rows) }}</p></div>
-          <div class="bg-card rounded-xl border p-5"><p class="text-muted-foreground text-sm">Montant sur cette page</p><p class="mt-1 text-3xl font-medium tabular-nums">{{ money(amount(s.rows)) }}</p></div>
+          <div class="bg-card rounded-xl border p-5"><p class="text-muted-foreground text-sm">Places réservées sur cette page</p><p class="mt-1 text-3xl font-medium tabular-nums">{{ seats(s.rows) }}</p></div>
+          <div class="bg-card rounded-xl border p-5"><p class="text-muted-foreground text-sm">Montant sur cette page, hors annulations</p><p class="mt-1 text-3xl font-medium tabular-nums">{{ money(amount(s.rows)) }}</p></div>
         </div>
       }
 
@@ -137,12 +137,17 @@ export class AdminBookings {
       .subscribe((v) => this.view.set(v));
   }
 
+  /** Une réservation annulée ou refusée n'occupe pas de place et ne rapporte rien. */
+  private counted(rows: Row[]): Row[] {
+    return rows.filter((r) => r.b.status !== 'CANCELLED' && r.b.status !== 'REJECTED');
+  }
+
   protected seats(rows: Row[]): number {
-    return rows.reduce((n, r) => n + r.b.seats, 0);
+    return this.counted(rows).reduce((n, r) => n + r.b.seats, 0);
   }
 
   protected amount(rows: Row[]): number {
-    return rows.reduce((n, r) => n + r.b.totalPrice, 0);
+    return this.counted(rows).reduce((n, r) => n + r.b.totalPrice, 0);
   }
 
   protected filter(status: string): void {
