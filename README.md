@@ -79,7 +79,7 @@ sequenceDiagram
 ### Cas d'utilisation
 
 <p align="center">
-  <img src="documentation/captures/usecasegenerale(1).png" alt="Diagramme de cas d'utilisation" width="60%">
+  <img src="documentation/captures/usecasegenerale.png" alt="Diagramme de cas d'utilisation" width="60%">
 </p>
 
 ## Technologies
