@@ -60,7 +60,7 @@ public class TripRepositoryAdapter implements TripRepository {
     @Override
     public List<Trip> searchPublished(String from, String to, LocalDate date, BigDecimal maxPrice, int page, int size) {
         return findWithSpec(
-                buildSearchSpec(from, to, date, maxPrice, null, TripStatus.PUBLISHED),
+                buildSearchSpec(from, to, date, maxPrice, null, TripStatus.PUBLISHED, true),
                 page, size, Sort.by("date").ascending());
     }
 
@@ -71,7 +71,7 @@ public class TripRepositoryAdapter implements TripRepository {
             return List.of();
         }
         return findWithSpec(
-                buildSearchSpec(from, to, date, maxPrice, driverId, status),
+                buildSearchSpec(from, to, date, maxPrice, driverId, status, false),
                 page, size, Sort.by("date").descending());
     }
 
@@ -85,11 +85,15 @@ public class TripRepositoryAdapter implements TripRepository {
     }
 
     private Specification<TripEntity> buildSearchSpec(String from, String to, LocalDate date,
-                                                      BigDecimal maxPrice, String driverId, TripStatus status) {
+                                                      BigDecimal maxPrice, String driverId, TripStatus status,
+                                                      boolean futureOnly) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
             if (status != null) {
                 predicates.add(cb.equal(root.get("status"), status));
+            }
+            if (futureOnly) {
+                predicates.add(cb.greaterThanOrEqualTo(root.get("date"), Instant.now()));
             }
             if (driverId != null && !driverId.isBlank()) {
                 predicates.add(cb.equal(root.get("driverId"), driverId));
