@@ -1,0 +1,48 @@
+# Frontend Angular (nginx) : http://localhost:4200
+# nginx.conf vient du ConfigMap frontend-nginx (cree par deploy.ps1 a partir de frontend/nginx.conf)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend
+  namespace: campusride
+  labels: {app: frontend}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: frontend}
+  template:
+    metadata:
+      labels: {app: frontend}
+    spec:
+      containers:
+        - name: frontend
+          image: campusride-4das_i15-intelos-frontend:latest
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: nginx
+              mountPath: /etc/nginx/conf.d/default.conf
+              subPath: default.conf
+          readinessProbe:
+            httpGet: {path: /, port: 8080}
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: {path: /, port: 8080}
+            periodSeconds: 15
+      volumes:
+        - name: nginx
+          configMap:
+            name: frontend-nginx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: frontend
+  namespace: campusride
+spec:
+  type: LoadBalancer
+  selector: {app: frontend}
+  ports:
+    - port: 4200
+      targetPort: 8080
