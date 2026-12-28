@@ -45,6 +45,42 @@ import { ProfileFields, profileControls } from './profile-fields';
         </form>
       </section>
 
+      <section aria-labelledby="pw-title" class="space-y-4">
+        <h2 id="pw-title" class="text-lg font-medium">Mot de passe</h2>
+        @if (!showPassword()) {
+          <div class="bg-card flex flex-wrap items-center justify-between gap-4 rounded-xl border p-6">
+            <p class="text-muted-foreground text-sm">Modifiez le mot de passe que vous utilisez pour vous connecter.</p>
+            <button z-button type="button" zType="outline" (click)="showPassword.set(true)">Changer le mot de passe</button>
+          </div>
+        } @else {
+          <form [formGroup]="password" (ngSubmit)="changePassword()" aria-labelledby="pw-title" class="bg-card grid gap-5 rounded-xl border p-6 sm:grid-cols-2">
+            <div class="grid content-start gap-1.5 sm:col-span-2">
+              <label for="pw-current" class="text-sm font-medium">Mot de passe actuel <span aria-hidden="true">*</span></label>
+              <input z-input id="pw-current" type="password" autocomplete="current-password" required
+                aria-describedby="pw-current-err" formControlName="currentPassword" />
+              <app-field-error [control]="password.controls.currentPassword" id="pw-current-err" />
+            </div>
+            <div class="grid content-start gap-1.5">
+              <label for="pw-new" class="text-sm font-medium">Nouveau mot de passe <span aria-hidden="true">*</span></label>
+              <input z-input id="pw-new" type="password" autocomplete="new-password" required minlength="8"
+                aria-describedby="pw-new-hint pw-new-err" formControlName="newPassword" />
+              <p id="pw-new-hint" class="text-muted-foreground text-xs">8 caractères minimum.</p>
+              <app-field-error [control]="password.controls.newPassword" id="pw-new-err" />
+            </div>
+            <div class="grid content-start gap-1.5">
+              <label for="pw-confirm" class="text-sm font-medium">Confirmer le nouveau mot de passe <span aria-hidden="true">*</span></label>
+              <input z-input id="pw-confirm" type="password" autocomplete="new-password" required
+                aria-describedby="pw-confirm-err" formControlName="confirm" />
+              <app-field-error [control]="password.controls.confirm" id="pw-confirm-err" />
+            </div>
+            <div class="flex justify-end gap-2 border-t pt-5 sm:col-span-2">
+              <button z-button type="button" zType="ghost" (click)="cancelPassword()">Annuler</button>
+              <button z-button type="submit" [zLoading]="savingPassword()" [zDisabled]="savingPassword()">Changer le mot de passe</button>
+            </div>
+          </form>
+        }
+      </section>
+
       <section aria-labelledby="veh-title" class="space-y-4">
         <h2 id="veh-title" class="text-lg font-medium">Mes véhicules</h2>
         @if (!me.driver) {
@@ -151,6 +187,14 @@ export class ProfilePage {
     seats: this.fb.control<number | null>(4, [Validators.required, Validators.min(1), Validators.max(9), Validators.pattern(/^\d+$/)]),
   });
   protected readonly editingId = signal<string | null>(null);
+
+  protected readonly showPassword = signal(false);
+  protected readonly savingPassword = signal(false);
+  protected readonly password = this.fb.group({
+    currentPassword: this.fb.control('', V.notBlank),
+    newPassword: this.fb.control('', [V.notBlank, Validators.minLength(8), Validators.maxLength(128)]),
+    confirm: this.fb.control('', V.notBlank),
+  });
   protected readonly savingVehicle = signal(false);
 
   constructor() {
@@ -163,6 +207,37 @@ export class ProfilePage {
       photoUrl: p.photoUrl ?? '',
       bio: p.bio ?? '',
     });
+  }
+
+  protected cancelPassword(): void {
+    this.password.reset();
+    this.showPassword.set(false);
+  }
+
+  /** Checked then changed in Keycloak by USERS (PUT /users/me/password): the password is never stored by us. */
+  protected async changePassword(): Promise<void> {
+    const f = this.password;
+    if (!submittable(f)) return;
+    const { currentPassword, newPassword, confirm } = f.getRawValue(); // a password is never trimmed
+    if (newPassword !== confirm) {
+      f.controls.confirm.setErrors({ server: 'Les deux mots de passe ne correspondent pas.' });
+      f.controls.confirm.markAsTouched();
+      return;
+    }
+    this.savingPassword.set(true);
+    try {
+      await firstValueFrom(this.http.put<void>(`${API}/users/me/password`, { currentPassword, newPassword }));
+      this.toaster.success('Mot de passe modifié.');
+      this.cancelPassword();
+    } catch (e) {
+      const msg = applyProblem(e, f);
+      if (e instanceof HttpErrorResponse && e.status === 400 && msg.includes('actuel')) {
+        f.controls.currentPassword.setErrors({ server: msg });
+      }
+      this.toaster.error(msg);
+    } finally {
+      this.savingPassword.set(false);
+    }
   }
 
   protected saveProfile(): void {

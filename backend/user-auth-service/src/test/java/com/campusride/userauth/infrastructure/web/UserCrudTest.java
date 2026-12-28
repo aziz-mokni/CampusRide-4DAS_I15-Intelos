@@ -114,6 +114,15 @@ class UserCrudTest {
     }
 
     @Test
+    void changePassword_tooShort_returns400() throws Exception {
+        mvc.perform(put("/api/v1/users/me/password")
+                        .with(jwt().jwt(j -> j.subject("kc-pw")))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"ancien123\",\"newPassword\":\"court\"}"))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void duplicatePlate_returns409() throws Exception {
         String a = createUser("kc-plate-a", "platea@esprit.tn");
         String b = createUser("kc-plate-b", "plateb@esprit.tn");

@@ -6,4 +6,8 @@ public interface IdentityProviderPort {
     void deleteAccount(String keycloakId);
     /** Désactive le compte (connexion refusée avec un message dédié) et ferme ses sessions. */
     void disableAccount(String keycloakId);
+    /** Vrai si Keycloak accepte ce couple identifiant / mot de passe. */
+    boolean checkPassword(String username, String password);
+    /** Remplace le mot de passe (définitif, pas temporaire). */
+    void setPassword(String keycloakId, String password);
 }
