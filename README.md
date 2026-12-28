@@ -46,7 +46,7 @@ De nombreux étudiants rejoignent le campus depuis des zones mal desservies, pen
 
 ## Architecture
 
-![Architecture globale](documentation/diagrams/architecture_campusride_simple.png)
+![Architecture globale](documentation/captures/architecture_campusride_simple.png)
 
 | Service | Rôle | Port | Base de données |
 |---|---|---|---|
@@ -79,7 +79,7 @@ sequenceDiagram
 ### Cas d'utilisation
 
 <p align="center">
-  <img src="documentation/diagrams/usecasegenerale(1).png" alt="Diagramme de cas d'utilisation" width="60%">
+  <img src="documentation/captures/usecasegenerale(1).png" alt="Diagramme de cas d'utilisation" width="60%">
 </p>
 
 ## Technologies
