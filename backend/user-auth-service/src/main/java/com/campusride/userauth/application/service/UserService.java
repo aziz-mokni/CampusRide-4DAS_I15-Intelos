@@ -111,6 +111,25 @@ public class UserService implements ManageUserUseCase {
     }
 
     @Override
+    public void changePassword(String keycloakId, String currentPassword, String newPassword) {
+        User user = getByKeycloakId(keycloakId);          // 404 si pas de profil
+        if (!user.isActive()) {
+            throw new UserBlockedException(user.getId());
+        }
+        if (!identity.checkPassword(user.getEmail(), currentPassword)) {
+            throw new WrongPasswordException();
+        }
+        identity.setPassword(keycloakId, newPassword);
+    }
+
+    @Override
+    public void deleteByAdmin(String id) {
+        User user = getById(id);                 // 404 si inconnu
+        identity.disableAccount(user.getKeycloakId());
+        users.deleteById(id);
+    }
+
+    @Override
     public List<User> searchDrivers(String query, int limit) {
         String q = query == null ? "" : query.trim();
         if (q.length() < 2) {

@@ -49,6 +49,11 @@ public class GlobalExceptionHandler {
         return problem(HttpStatus.FORBIDDEN, "user-blocked", e.getMessage(), req);
     }
 
+    @ExceptionHandler(WrongPasswordException.class)
+    public ProblemDetail wrongPassword(WrongPasswordException e, HttpServletRequest req) {
+        return problem(HttpStatus.BAD_REQUEST, "wrong-password", e.getMessage(), req);
+    }
+
     @ExceptionHandler(AccessDeniedException.class)
     public ProblemDetail denied(AccessDeniedException e, HttpServletRequest req) {
         return problem(HttpStatus.FORBIDDEN, "access-denied", e.getMessage(), req);

@@ -76,6 +76,19 @@ public class UserController {
         return WebMapper.toResponse(userUseCase.syncRole(jwt.getSubject(), role));
     }
 
+    /** Changement de mot de passe : vérifié puis modifié dans Keycloak, jamais stocké ici. */
+    @PutMapping("/me/password")
+    @Operation(summary = "Changer son mot de passe")
+    @ApiResponse(responseCode = "204", description = "Mot de passe modifié")
+    @ApiResponse(responseCode = "400", description = "Mot de passe actuel incorrect ou nouveau mot de passe invalide")
+    @ApiResponse(responseCode = "403", description = "Compte bloqué")
+    @ApiResponse(responseCode = "404", description = "Profil pas encore créé")
+    public ResponseEntity<Void> changePassword(@Valid @RequestBody ChangePasswordRequest r,
+                                               @AuthenticationPrincipal Jwt jwt) {
+        userUseCase.changePassword(jwt.getSubject(), r.currentPassword(), r.newPassword());
+        return ResponseEntity.noContent().build();
+    }
+
     /** Recherche de conducteurs par nom, pour démarrer une conversation. */
     @GetMapping("/search")
     @Operation(summary = "Rechercher des conducteurs par nom")
@@ -128,7 +141,12 @@ public class UserController {
     public ResponseEntity<Void> delete(@PathVariable String id,
                                        Authentication auth, @AuthenticationPrincipal Jwt jwt) {
         checkOwnerOrAdmin(id, auth, jwt);
-        userUseCase.delete(id);
+        User target = userUseCase.getById(id);   // 404 si inconnu
+        if (isAdmin(auth) && !target.getKeycloakId().equals(jwt.getSubject())) {
+            userUseCase.deleteByAdmin(id);       // compte désactivé : message dédié à la connexion
+        } else {
+            userUseCase.delete(id);
+        }
         return ResponseEntity.noContent().build();
     }
 

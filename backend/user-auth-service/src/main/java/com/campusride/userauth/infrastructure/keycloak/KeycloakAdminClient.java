@@ -22,15 +22,18 @@ public class KeycloakAdminClient implements IdentityProviderPort {
     private final String realm;
     private final String adminUser;
     private final String adminPassword;
+    private final String clientId;
 
     public KeycloakAdminClient(@Value("${keycloak.url:http://localhost:8180}") String url,
                                @Value("${keycloak.realm:covoiturage}") String realm,
                                @Value("${keycloak.admin.username:admin}") String adminUser,
-                               @Value("${keycloak.admin.password:admin}") String adminPassword) {
+                               @Value("${keycloak.admin.password:admin}") String adminPassword,
+                               @Value("${keycloak.client-id:campusride-api}") String clientId) {
         this.http = RestClient.builder().baseUrl(url).requestInterceptor(KeycloakCallTrace.INTERCEPTOR).build();
         this.realm = realm;
         this.adminUser = adminUser;
         this.adminPassword = adminPassword;
+        this.clientId = clientId;
     }
 
     @Override
@@ -68,6 +71,55 @@ public class KeycloakAdminClient implements IdentityProviderPort {
                     .retrieve().toBodilessEntity();
         } catch (HttpClientErrorException.NotFound e) {
             // déjà absent de Keycloak : rien à faire
+        }
+    }
+
+    @Override
+    public void disableAccount(String keycloakId) {
+        String token = adminToken();
+        try {
+            http.put().uri("/admin/realms/{realm}/users/{id}", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(token))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("enabled", false))
+                    .retrieve().toBodilessEntity();
+            // ferme ses sessions ouvertes : il ne peut plus renouveler son jeton
+            http.post().uri("/admin/realms/{realm}/users/{id}/logout", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(token))
+                    .retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound e) {
+            // déjà absent de Keycloak : rien à faire
+        }
+    }
+
+    @Override
+    public boolean checkPassword(String username, String password) {
+        var form = new LinkedMultiValueMap<String, String>();
+        form.add("grant_type", "password");
+        form.add("client_id", clientId);
+        form.add("username", username);
+        form.add("password", password);
+        try {
+            http.post().uri("/realms/{realm}/protocol/openid-connect/token", realm)
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .body(form).retrieve().toBodilessEntity();
+            return true;
+        } catch (HttpClientErrorException.Unauthorized | HttpClientErrorException.BadRequest e) {
+            return false;   // mot de passe faux (401) ou compte désactivé (400)
+        }
+    }
+
+    @Override
+    public void setPassword(String keycloakId, String password) {
+        try {
+            http.put().uri("/admin/realms/{realm}/users/{id}/reset-password", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(adminToken()))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("type", "password", "value", password, "temporary", false))
+                    .retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.BadRequest e) {
+            // politique de mot de passe du realm non respectée (longueur, historique...)
+            throw new IllegalArgumentException("Ce mot de passe ne respecte pas les règles de sécurité");
         }
     }
 

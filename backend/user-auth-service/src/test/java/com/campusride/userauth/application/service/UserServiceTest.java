@@ -7,6 +7,7 @@ import com.campusride.userauth.application.port.out.IdentityProviderPort;
 import com.campusride.userauth.application.port.out.UserRepositoryPort;
 import com.campusride.userauth.domain.exception.EmailAlreadyUsedException;
 import com.campusride.userauth.domain.exception.UserNotFoundException;
+import com.campusride.userauth.domain.exception.WrongPasswordException;
 import com.campusride.userauth.domain.model.Profile;
 import com.campusride.userauth.domain.model.Role;
 import com.campusride.userauth.domain.model.User;
@@ -106,6 +107,67 @@ class UserServiceTest {
         assertThrows(RuntimeException.class, () -> service.create(command));
 
         verify(identity).deleteAccount("kc-new");
+    }
+
+    // ---------- suppression ----------
+
+    @Test
+    void delete_byOwner_deletesTheKeycloakAccountAndTheProfile() {
+        when(users.findById("u1")).thenReturn(Optional.of(userWithStatus(UserStatus.ACTIVE)));
+
+        service.delete("u1");
+
+        verify(identity).deleteAccount("kc-1");
+        verify(identity, never()).disableAccount(any());
+        verify(users).deleteById("u1");
+    }
+
+    @Test
+    void deleteByAdmin_disablesTheKeycloakAccountAndDeletesTheProfile() {
+        when(users.findById("u1")).thenReturn(Optional.of(userWithStatus(UserStatus.ACTIVE)));
+
+        service.deleteByAdmin("u1");
+
+        verify(identity).disableAccount("kc-1");
+        verify(identity, never()).deleteAccount(any());
+        verify(users).deleteById("u1");
+    }
+
+    @Test
+    void deleteByAdmin_unknownUser_throwsNotFound() {
+        when(users.findById("x")).thenReturn(Optional.empty());
+
+        assertThrows(UserNotFoundException.class, () -> service.deleteByAdmin("x"));
+        verify(identity, never()).disableAccount(any());
+    }
+
+    // ---------- mot de passe ----------
+
+    @Test
+    void changePassword_rightCurrentPassword_setsTheNewOne() {
+        when(users.findByKeycloakId("kc-1")).thenReturn(Optional.of(userWithStatus(UserStatus.ACTIVE)));
+        when(identity.checkPassword("nour@esprit.tn", "ancien123")).thenReturn(true);
+
+        service.changePassword("kc-1", "ancien123", "nouveau123");
+
+        verify(identity).setPassword("kc-1", "nouveau123");
+    }
+
+    @Test
+    void changePassword_wrongCurrentPassword_throwsAndKeepsThePassword() {
+        when(users.findByKeycloakId("kc-1")).thenReturn(Optional.of(userWithStatus(UserStatus.ACTIVE)));
+        when(identity.checkPassword("nour@esprit.tn", "faux")).thenReturn(false);
+
+        assertThrows(WrongPasswordException.class, () -> service.changePassword("kc-1", "faux", "nouveau123"));
+        verify(identity, never()).setPassword(any(), any());
+    }
+
+    @Test
+    void changePassword_blockedUser_isRefused() {
+        when(users.findByKeycloakId("kc-1")).thenReturn(Optional.of(userWithStatus(UserStatus.BLOCKED)));
+
+        assertThrows(UserBlockedException.class, () -> service.changePassword("kc-1", "ancien123", "nouveau123"));
+        verify(identity, never()).setPassword(any(), any());
     }
 
     // ---------- lecture ----------

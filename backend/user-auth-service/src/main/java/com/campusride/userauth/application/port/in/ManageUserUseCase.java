@@ -16,6 +16,11 @@ public interface ManageUserUseCase {
     long count();
     User updateProfile(String id, UpdateProfileCommand command);
     User changeStatus(String id, UserStatus status);
+    /** Suppression par l'utilisateur lui-même : le compte Keycloak est supprimé. */
     void delete(String id);
+    /** Suppression par un administrateur : le compte Keycloak est désactivé, la connexion affiche « compte supprimé ». */
+    void deleteByAdmin(String id);
+    /** Vérifie le mot de passe actuel auprès de Keycloak, puis le remplace. */
+    void changePassword(String keycloakId, String currentPassword, String newPassword);
     List<User> searchDrivers(String query, int limit);
 }
