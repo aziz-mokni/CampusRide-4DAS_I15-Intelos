@@ -71,6 +71,24 @@ public class KeycloakAdminClient implements IdentityProviderPort {
         }
     }
 
+    @Override
+    public void disableAccount(String keycloakId) {
+        String token = adminToken();
+        try {
+            http.put().uri("/admin/realms/{realm}/users/{id}", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(token))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(Map.of("enabled", false))
+                    .retrieve().toBodilessEntity();
+            // ferme ses sessions ouvertes : il ne peut plus renouveler son jeton
+            http.post().uri("/admin/realms/{realm}/users/{id}/logout", realm, keycloakId)
+                    .headers(h -> h.setBearerAuth(token))
+                    .retrieve().toBodilessEntity();
+        } catch (HttpClientErrorException.NotFound e) {
+            // déjà absent de Keycloak : rien à faire
+        }
+    }
+
     private String adminToken() {
         var form = new LinkedMultiValueMap<String, String>();
         form.add("grant_type", "password");

@@ -128,7 +128,12 @@ public class UserController {
     public ResponseEntity<Void> delete(@PathVariable String id,
                                        Authentication auth, @AuthenticationPrincipal Jwt jwt) {
         checkOwnerOrAdmin(id, auth, jwt);
-        userUseCase.delete(id);
+        User target = userUseCase.getById(id);   // 404 si inconnu
+        if (isAdmin(auth) && !target.getKeycloakId().equals(jwt.getSubject())) {
+            userUseCase.deleteByAdmin(id);       // compte désactivé : message dédié à la connexion
+        } else {
+            userUseCase.delete(id);
+        }
         return ResponseEntity.noContent().build();
     }
 

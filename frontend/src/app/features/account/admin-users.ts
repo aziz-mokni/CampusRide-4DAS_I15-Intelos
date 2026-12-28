@@ -84,10 +84,16 @@ const SIZE = 20; // backend accepts 1..100
                   <td z-table-cell>{{ day.format(date(u.createdAt)) }}</td>
                   <td z-table-cell class="text-right">
                     @if (u.id !== session.userId) {
-                      <button z-button zSize="sm" type="button" zType="outline"
-                        [zDisabled]="busyId() === u.id" (click)="toggle(u)">
-                        {{ u.status === 'BLOCKED' ? 'Débloquer' : 'Bloquer' }}<span class="sr-only"> {{ u.firstName }} {{ u.lastName }}</span>
-                      </button>
+                      <div class="flex justify-end gap-2">
+                        <button z-button zSize="sm" type="button" zType="outline"
+                          [zDisabled]="busyId() === u.id" (click)="toggle(u)">
+                          {{ u.status === 'BLOCKED' ? 'Débloquer' : 'Bloquer' }}<span class="sr-only"> {{ u.firstName }} {{ u.lastName }}</span>
+                        </button>
+                        <button z-button zSize="sm" type="button" zType="destructive"
+                          [zDisabled]="busyId() === u.id" (click)="remove(u)">
+                          Supprimer<span class="sr-only"> {{ u.firstName }} {{ u.lastName }}</span>
+                        </button>
+                      </div>
                     }
                   </td>
                 </tr>
@@ -148,6 +154,27 @@ export class AdminUsers {
     try {
       await firstValueFrom(this.http.patch<UserResponse>(`${API}/users/${u.id}/status`, { status }));
       this.toaster.success(block ? `${name} est bloqué.` : `${name} est débloqué.`);
+      this.users.reload();
+    } catch (e) {
+      this.toaster.error(applyProblem(e));
+    } finally {
+      this.busyId.set(null);
+    }
+  }
+
+  protected async remove(u: UserResponse): Promise<void> {
+    const name = `${u.firstName} ${u.lastName}`;
+    const ok = await confirmAction(
+      this.dialog,
+      `Supprimer le compte de ${name} ?`,
+      "Le profil et les véhicules sont supprimés définitivement, et le compte de connexion est désactivé : s'il essaie de se connecter, il verra que son compte a été supprimé par un administrateur.",
+      'Supprimer',
+    );
+    if (!ok) return;
+    this.busyId.set(u.id);
+    try {
+      await firstValueFrom(this.http.delete<void>(`${API}/users/${u.id}`));
+      this.toaster.success(`Le compte de ${name} est supprimé.`);
       this.users.reload();
     } catch (e) {
       this.toaster.error(applyProblem(e));

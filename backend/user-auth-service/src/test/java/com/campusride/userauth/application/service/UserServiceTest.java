@@ -108,6 +108,38 @@ class UserServiceTest {
         verify(identity).deleteAccount("kc-new");
     }
 
+    // ---------- suppression ----------
+
+    @Test
+    void delete_byOwner_deletesTheKeycloakAccountAndTheProfile() {
+        when(users.findById("u1")).thenReturn(Optional.of(userWithStatus(UserStatus.ACTIVE)));
+
+        service.delete("u1");
+
+        verify(identity).deleteAccount("kc-1");
+        verify(identity, never()).disableAccount(any());
+        verify(users).deleteById("u1");
+    }
+
+    @Test
+    void deleteByAdmin_disablesTheKeycloakAccountAndDeletesTheProfile() {
+        when(users.findById("u1")).thenReturn(Optional.of(userWithStatus(UserStatus.ACTIVE)));
+
+        service.deleteByAdmin("u1");
+
+        verify(identity).disableAccount("kc-1");
+        verify(identity, never()).deleteAccount(any());
+        verify(users).deleteById("u1");
+    }
+
+    @Test
+    void deleteByAdmin_unknownUser_throwsNotFound() {
+        when(users.findById("x")).thenReturn(Optional.empty());
+
+        assertThrows(UserNotFoundException.class, () -> service.deleteByAdmin("x"));
+        verify(identity, never()).disableAccount(any());
+    }
+
     // ---------- lecture ----------
 
     @Test
