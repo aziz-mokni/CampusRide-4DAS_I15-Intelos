@@ -1,7 +1,12 @@
-target/
+target/*
+!target/*.jar
 .mvn/
 mvnw
 mvnw.cmd
 *.sh
+*.iml
 .idea/
+.git/
+.env
+HELP.md
 data/
