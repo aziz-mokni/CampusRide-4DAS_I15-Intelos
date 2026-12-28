@@ -7,6 +7,8 @@ metadata:
   labels: {app: notification-service}
 spec:
   replicas: 1
+  strategy:
+    type: Recreate   # la base H2 est un fichier : une seule copie a la fois
   selector:
     matchLabels: {app: notification-service}
   template:
@@ -65,7 +67,19 @@ spec:
               mountPath: /app/data
       volumes:
         - name: data
-          emptyDir: {}
+          persistentVolumeClaim:
+            claimName: notification-data
+---
+# Base H2 : garde les notifications quand le pod redemarre
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: notification-data
+  namespace: campusride
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 1Gi}
 ---
 apiVersion: v1
 kind: Service
